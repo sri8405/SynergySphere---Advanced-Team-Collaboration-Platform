@@ -4,7 +4,7 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
-import { Camera, Moon, Sun } from "lucide-react"
+import { Camera, Moon, Sun, Upload } from "lucide-react"
 import { useTheme } from "next-themes"
 import { useEffect, useState, useRef } from "react"
 
@@ -31,6 +31,8 @@ import { Separator } from "@/components/ui/separator"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 
 
 const profileFormSchema = z.object({
@@ -71,6 +73,9 @@ export default function SettingsPage() {
   const [mounted, setMounted] = useState(false)
   const [avatarUrl, setAvatarUrl] = useState("https://picsum.photos/100")
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isCameraDialogOpen, setIsCameraDialogOpen] = useState(false);
+  const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
 
 
   const profileForm = useForm<ProfileFormValues>({
@@ -91,7 +96,48 @@ export default function SettingsPage() {
 
   useEffect(() => {
     setMounted(true)
+    const storedAvatar = localStorage.getItem('avatarUrl');
+    if (storedAvatar) {
+        setAvatarUrl(storedAvatar);
+    }
   }, [])
+  
+  const updateAvatar = (url: string) => {
+    setAvatarUrl(url);
+    localStorage.setItem('avatarUrl', url);
+    // Dispatch a storage event to notify other components like the layout
+    window.dispatchEvent(new Event('storage'));
+  }
+
+  useEffect(() => {
+    if (isCameraDialogOpen) {
+      const getCameraPermission = async () => {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+          setHasCameraPermission(true);
+          if (videoRef.current) {
+            videoRef.current.srcObject = stream;
+          }
+        } catch (error) {
+          console.error('Error accessing camera:', error);
+          setHasCameraPermission(false);
+          toast({
+            variant: 'destructive',
+            title: 'Camera Access Denied',
+            description: 'Please enable camera permissions in your browser settings to use this app.',
+          });
+        }
+      };
+      getCameraPermission();
+    } else {
+      // Stop camera stream when dialog is closed
+       if (videoRef.current && videoRef.current.srcObject) {
+        const stream = videoRef.current.srcObject as MediaStream;
+        stream.getTracks().forEach(track => track.stop());
+      }
+    }
+  }, [isCameraDialogOpen, toast]);
+
 
   function onProfileSubmit(data: ProfileFormValues) {
     toast({
@@ -113,7 +159,7 @@ export default function SettingsPage() {
       const reader = new FileReader();
       reader.onload = (e) => {
         if (e.target?.result) {
-          setAvatarUrl(e.target.result as string);
+          updateAvatar(e.target.result as string);
           toast({
             title: "Profile picture updated!",
             description: "Your new avatar has been set.",
@@ -123,6 +169,26 @@ export default function SettingsPage() {
       reader.readAsDataURL(file);
     }
   };
+
+  const handleCapture = () => {
+    if (videoRef.current) {
+      const canvas = document.createElement('canvas');
+      canvas.width = videoRef.current.videoWidth;
+      canvas.height = videoRef.current.videoHeight;
+      const context = canvas.getContext('2d');
+      if (context) {
+        context.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
+        const dataUrl = canvas.toDataURL('image/png');
+        updateAvatar(dataUrl);
+        toast({
+          title: "Profile picture captured!",
+          description: "Your new avatar has been set.",
+        });
+        setIsCameraDialogOpen(false);
+      }
+    }
+  };
+
 
   if (!mounted) {
     return null
@@ -162,8 +228,45 @@ export default function SettingsPage() {
                         onChange={handleAvatarChange}
                         className="hidden"
                       />
+                       <Dialog open={isCameraDialogOpen} onOpenChange={setIsCameraDialogOpen}>
+                        <DialogTrigger asChild>
+                           <Button type="button" variant="outline">
+                            <Camera className="mr-2 h-4 w-4" />
+                            Change
+                          </Button>
+                        </DialogTrigger>
+                        <DialogContent>
+                          <DialogHeader>
+                            <DialogTitle>Update Profile Picture</DialogTitle>
+                             <DialogDescription>
+                              Position your face in the frame and capture a new photo.
+                            </DialogDescription>
+                          </DialogHeader>
+                          <div className="flex flex-col items-center gap-4">
+                             <div className="w-full aspect-video bg-muted rounded-md overflow-hidden flex items-center justify-center">
+                                <video ref={videoRef} className="w-full h-full object-cover" autoPlay muted playsInline />
+                             </div>
+                              {hasCameraPermission === false && (
+                                  <Alert variant="destructive">
+                                      <AlertTitle>Camera Access Required</AlertTitle>
+                                      <AlertDescription>
+                                        Please allow camera access in your browser to use this feature.
+                                      </AlertDescription>
+                                  </Alert>
+                              )}
+                          </div>
+                          <DialogFooter>
+                            <Button variant="ghost" onClick={() => setIsCameraDialogOpen(false)}>Cancel</Button>
+                            <Button onClick={handleCapture} disabled={!hasCameraPermission}>
+                              <Camera className="mr-2 h-4 w-4" />
+                              Capture
+                            </Button>
+                          </DialogFooter>
+                        </DialogContent>
+                      </Dialog>
                       <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()}>
-                        Change
+                        <Upload className="mr-2 h-4 w-4"/>
+                        Upload
                       </Button>
                     </div>
                   </FormItem>

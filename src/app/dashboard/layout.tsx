@@ -58,6 +58,7 @@ export default function DashboardLayout({
   const { toast } = useToast();
   const [projectNotifications, setProjectNotifications] = useState(0);
   const [chatNotifications, setChatNotifications] = useState(0);
+  const [avatarUrl, setAvatarUrl] = useState("https://picsum.photos/100");
 
   useEffect(() => {
     if (pathname.startsWith('/dashboard/projects')) {
@@ -67,6 +68,20 @@ export default function DashboardLayout({
       setChatNotifications(0);
     }
   }, [pathname]);
+
+  useEffect(() => {
+    const handleStorageChange = () => {
+      const storedAvatar = localStorage.getItem('avatarUrl');
+      if (storedAvatar) {
+        setAvatarUrl(storedAvatar);
+      }
+    };
+    
+    handleStorageChange(); // Initial load
+
+    window.addEventListener('storage', handleStorageChange);
+    return () => window.removeEventListener('storage', handleStorageChange);
+  }, []);
 
   const isActive = (href: string) => pathname.startsWith(href) && (href !== '/dashboard' || pathname === '/dashboard');
 
@@ -230,7 +245,7 @@ export default function DashboardLayout({
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon" className="rounded-full">
                   <Avatar className="h-8 w-8">
-                    <AvatarImage src="https://picsum.photos/100" alt="@user" />
+                    <AvatarImage src={avatarUrl} alt="@user" />
                     <AvatarFallback>JD</AvatarFallback>
                   </Avatar>
                   <span className="sr-only">Toggle user menu</span>

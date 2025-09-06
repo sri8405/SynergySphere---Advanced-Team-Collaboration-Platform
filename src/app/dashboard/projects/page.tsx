@@ -60,7 +60,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { Slider } from "@/components/ui/slider";
 import React from "react";
-import { Project, TeamMember, defaultRoles } from "./data";
+import { Project, TeamMember as ProjectTeamMember, defaultRoles, TeamMember as AppTeamMember } from "./data";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 
@@ -81,7 +81,8 @@ function ProjectsPageContent() {
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [editingProject, setEditingProject] = useState<Project | null>(null);
   const [editingProgress, setEditingProgress] = useState(0);
-  const [teamMembers, setTeamMembers] = useState<Omit<TeamMember, 'src' | 'fallback'>[]>([{ name: '', role: '' }]);
+  const [teamMembers, setTeamMembers] = useState<Omit<ProjectTeamMember, 'src' | 'fallback'>[]>([{ name: '', role: '' }]);
+  const [allTeamMembers, setAllTeamMembers] = useState<AppTeamMember[]>([]);
 
   useEffect(() => {
     const storedProjects = localStorage.getItem('projects');
@@ -92,6 +93,11 @@ function ProjectsPageContent() {
       setIsNewProjectDialogOpen(true);
       // Clean up the URL
       router.replace('/dashboard/projects', undefined);
+    }
+
+    const storedTeamMembers = localStorage.getItem('teamMembers');
+    if(storedTeamMembers){
+      setAllTeamMembers(JSON.parse(storedTeamMembers));
     }
   }, [searchParams, router]);
 
@@ -152,6 +158,9 @@ function ProjectsPageContent() {
   const handleNewProjectSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
+    
+    const filledTeamMembers = teamMembers.filter(m => m.name);
+    
     const newProject: Project = {
       id: `proj-${Date.now()}`,
       name: formData.get("name") as string,
@@ -162,7 +171,14 @@ function ProjectsPageContent() {
       deadline: formData.get("deadline") as string,
       status: "Planning",
       progress: 0,
-      team: teamMembers.filter(m => m.name).map((m, i) => ({...m, src: `https://picsum.photos/id/${50+i}/32`, fallback: m.name.substring(0,2).toUpperCase()})),
+      team: filledTeamMembers.map((m) => {
+          const memberDetails = allTeamMembers.find(atm => atm.name === m.name);
+          return {
+              ...m, 
+              src: memberDetails?.avatar || `https://picsum.photos/seed/${m.name}/32`, 
+              fallback: m.name.substring(0,2).toUpperCase()
+          }
+      }),
     };
     setProjects(prev => [newProject, ...prev]);
     setIsNewProjectDialogOpen(false);
@@ -175,6 +191,8 @@ function ProjectsPageContent() {
     if (!editingProject) return;
 
     const formData = new FormData(event.currentTarget);
+    const filledTeamMembers = teamMembers.filter(m => m.name);
+
     const updatedProject: Project = {
       ...editingProject,
       name: formData.get("name") as string,
@@ -184,7 +202,14 @@ function ProjectsPageContent() {
       budget: formData.get("budget") as string,
       deadline: formData.get("deadline") as string,
       progress: editingProgress,
-      team: teamMembers.filter(m => m.name).map((m, i) => ({...m, src: `https://picsum.photos/id/${60+i}/32`, fallback: m.name.substring(0,2).toUpperCase()})),
+      team: filledTeamMembers.map((m) => {
+        const memberDetails = allTeamMembers.find(atm => atm.name === m.name);
+         return {
+            ...m, 
+            src: memberDetails?.avatar || `https://picsum.photos/seed/${m.name}/32`, 
+            fallback: m.name.substring(0,2).toUpperCase()
+          }
+      }),
     };
     
     setProjects(prev => prev.map(p => p.id === updatedProject.id ? updatedProject : p));
@@ -209,6 +234,7 @@ function ProjectsPageContent() {
   };
 
   const filteredProjects = projects.filter(p => statusFilter === "All" || p.status === statusFilter);
+  const availableTeamMembers = allTeamMembers.filter(atm => !teamMembers.some(tm => tm.name === atm.name));
 
   return (
     <div className="space-y-6">
@@ -290,11 +316,15 @@ function ProjectsPageContent() {
                       <Label>Team Members</Label>
                       {teamMembers.map((member, index) => (
                           <div key={index} className="flex items-center gap-2">
-                              <Input 
-                                  placeholder="Member Name" 
-                                  value={member.name} 
-                                  onChange={(e) => handleTeamMemberChange(index, 'name', e.target.value)}
-                              />
+                              <Select onValueChange={(value) => handleTeamMemberChange(index, 'name', value)} value={member.name}>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Select a team member" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {member.name && <SelectItem value={member.name}>{member.name}</SelectItem>}
+                                    {availableTeamMembers.map(atm => <SelectItem key={atm.name} value={atm.name}>{atm.name}</SelectItem>)}
+                                </SelectContent>
+                              </Select>
                                <Select onValueChange={(value) => handleTeamMemberChange(index, 'role', value)} defaultValue={member.role}>
                                 <SelectTrigger>
                                   <SelectValue placeholder="Select a role" />
@@ -303,12 +333,12 @@ function ProjectsPageContent() {
                                   {defaultRoles.map(role => <SelectItem key={role} value={role}>{role}</SelectItem>)}
                                 </SelectContent>
                               </Select>
-                              <Button type="button" variant="ghost" size="icon" onClick={() => removeTeamMember(index)} disabled={teamMembers.length <= 1}>
+                              <Button type="button" variant="ghost" size="icon" onClick={() => removeTeamMember(index)}>
                                   <Trash2 className="h-4 w-4 text-destructive" />
                               </Button>
                           </div>
                       ))}
-                      <Button type="button" variant="outline" size="sm" onClick={addTeamMember}>
+                      <Button type="button" variant="outline" size="sm" onClick={addTeamMember} disabled={availableTeamMembers.length === 0 && teamMembers.length >= allTeamMembers.length}>
                           <UserPlus className="h-4 w-4 mr-2"/>
                           Add Member
                       </Button>
@@ -479,11 +509,15 @@ function ProjectsPageContent() {
                 <Label>Team Members</Label>
                 {teamMembers.map((member, index) => (
                     <div key={index} className="flex items-center gap-2">
-                        <Input 
-                            placeholder="Member Name" 
-                            value={member.name} 
-                            onChange={(e) => handleTeamMemberChange(index, 'name', e.target.value)}
-                        />
+                        <Select onValueChange={(value) => handleTeamMemberChange(index, 'name', value)} value={member.name}>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select a team member" />
+                          </SelectTrigger>
+                          <SelectContent>
+                              {member.name && <SelectItem value={member.name}>{member.name}</SelectItem>}
+                              {availableTeamMembers.map(atm => <SelectItem key={atm.name} value={atm.name}>{atm.name}</SelectItem>)}
+                          </SelectContent>
+                        </Select>
                          <Select onValueChange={(value) => handleTeamMemberChange(index, 'role', value)} defaultValue={member.role}>
                             <SelectTrigger>
                               <SelectValue placeholder="Select a role" />
@@ -497,7 +531,7 @@ function ProjectsPageContent() {
                         </Button>
                     </div>
                 ))}
-                <Button type="button" variant="outline" size="sm" onClick={addTeamMember}>
+                <Button type="button" variant="outline" size="sm" onClick={addTeamMember} disabled={availableTeamMembers.length === 0 && teamMembers.length >= allTeamMembers.length}>
                     <UserPlus className="h-4 w-4 mr-2"/>
                     Add Member
                 </Button>

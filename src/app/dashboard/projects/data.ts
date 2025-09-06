@@ -1,5 +1,20 @@
 
+export type SocialLinks = {
+  twitter: string;
+  linkedin: string;
+  github: string;
+}
+
 export type TeamMember = {
+  name: string;
+  role: string;
+  avatar: string;
+  fallback: string;
+  bio: string;
+  social: SocialLinks;
+};
+
+export type ProjectTeamMember = {
     name: string;
     role: string;
     src: string;
@@ -13,7 +28,7 @@ export type Project = {
     category: string;
     status: "Planning" | "In Progress" | "On Hold" | "Completed";
     progress: number;
-    team: TeamMember[];
+    team: ProjectTeamMember[];
     lead: string;
     budget: string;
     deadline: string;
