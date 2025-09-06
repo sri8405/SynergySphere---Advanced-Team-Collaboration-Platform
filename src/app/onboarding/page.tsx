@@ -55,6 +55,11 @@ export default function OnboardingPage() {
     };
 
     const handleFinish = () => {
+        // Save preferences to localStorage to be used on the dashboard
+        localStorage.setItem("onboardingRole", preferences.role);
+        localStorage.setItem("onboardingTeamSize", preferences.teamSize);
+        localStorage.setItem("onboardingUseCase", preferences.useCase);
+
         toast({
             title: "Setup Complete!",
             description: "Your personalized dashboard is ready.",

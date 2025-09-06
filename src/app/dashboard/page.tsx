@@ -12,6 +12,7 @@ import {
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -28,7 +29,7 @@ import {
 import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/use-toast";
 
-const projects = [
+const allProjects = [
   {
     id: "proj-1",
     name: "QuantumLeap AI",
@@ -101,7 +102,31 @@ const activities = [
 export default function DashboardPage() {
   const { toast } = useToast();
   const router = useRouter();
+  const [projects, setProjects] = useState(allProjects);
+  const [welcomeMessage, setWelcomeMessage] = useState("Welcome Back!");
   
+  useEffect(() => {
+    const role = localStorage.getItem('onboardingRole');
+    if (role) {
+      setWelcomeMessage(`Welcome Back, ${role}!`);
+      
+      const roleToCategoryMap: {[key: string]: string[]} = {
+        "Developer": ["AI Development", "Virtual Reality", "Mobile Application"],
+        "Designer": ["Virtual Reality", "Mobile Application"],
+        "Project Manager": ["SaaS Platform"],
+        "Student": [],
+      };
+
+      const relevantCategories = roleToCategoryMap[role];
+      if (relevantCategories && relevantCategories.length > 0) {
+        const filteredProjects = allProjects.filter(p => relevantCategories.includes(p.category));
+        setProjects(filteredProjects);
+      } else {
+        setProjects(allProjects);
+      }
+    }
+  }, []);
+
   const handleNewProjectClick = () => {
     router.push('/dashboard/projects?new=true');
   };
@@ -110,7 +135,7 @@ export default function DashboardPage() {
     <>
       <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold font-headline">Welcome Back, Jane!</h1>
+            <h1 className="text-3xl font-bold font-headline">{welcomeMessage}</h1>
             <p className="text-muted-foreground">Here's what's happening with your projects today.</p>
           </div>
           <div className="flex items-center gap-2">
@@ -133,9 +158,9 @@ export default function DashboardPage() {
             <Briefcase className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">12</div>
+            <div className="text-2xl font-bold">{projects.length}</div>
             <p className="text-xs text-muted-foreground">
-              +2 since last month
+              Relevant to you
             </p>
           </CardContent>
         </Card>
@@ -181,46 +206,53 @@ export default function DashboardPage() {
       <div className="grid gap-4 md:gap-8 lg:grid-cols-2 xl:grid-cols-3">
         <div className="xl:col-span-2">
             <h2 className="text-2xl font-headline font-semibold mb-4">My Projects</h2>
-            <div className="grid gap-6 sm:grid-cols-2">
-                {projects.map((project) => (
-                    <Card key={project.name} className="overflow-hidden hover:shadow-xl transition-shadow duration-300">
-                      <CardHeader className="p-0">
-                         <Image
-                          src={project.image}
-                          alt={project.name}
-                          width={600}
-                          height={400}
-                          className="w-full h-40 object-cover"
-                          data-ai-hint={project.dataAiHint}
-                        />
-                      </CardHeader>
-                        <CardContent className="p-4">
-                            <Badge variant="secondary" className="mb-2">{project.category}</Badge>
-                            <CardTitle className="text-lg font-headline">{project.name}</CardTitle>
-                             <div className="flex items-center justify-between mt-4">
-                               <div className="flex -space-x-2">
-                                {project.team.map((avatar, i) => (
-                                    <Avatar key={i} className="border-2 border-card h-8 w-8">
-                                        <AvatarImage src={avatar} />
-                                        <AvatarFallback>T{i}</AvatarFallback>
-                                    </Avatar>
-                                ))}
-                                </div>
-                                <div className="flex items-center text-sm">
-                                  <div className={`w-2 h-2 rounded-full mr-2 ${project.statusColor}`} />
-                                  <span>{project.status}</span>
-                                </div>
-                            </div>
-                            <Progress value={project.progress} className="mt-4 h-2" />
-                        </CardContent>
-                         <CardFooter className="p-4 pt-0">
-                           <Button variant="outline" size="sm" className="w-full" asChild>
-                             <Link href={`/dashboard/projects/${project.id}`}>View Project</Link>
-                           </Button>
-                         </CardFooter>
-                    </Card>
-                ))}
-            </div>
+             {projects.length > 0 ? (
+              <div className="grid gap-6 sm:grid-cols-2">
+                  {projects.map((project) => (
+                      <Card key={project.name} className="overflow-hidden hover:shadow-xl transition-shadow duration-300">
+                        <CardHeader className="p-0">
+                           <Image
+                            src={project.image}
+                            alt={project.name}
+                            width={600}
+                            height={400}
+                            className="w-full h-40 object-cover"
+                            data-ai-hint={project.dataAiHint}
+                          />
+                        </CardHeader>
+                          <CardContent className="p-4">
+                              <Badge variant="secondary" className="mb-2">{project.category}</Badge>
+                              <CardTitle className="text-lg font-headline">{project.name}</CardTitle>
+                               <div className="flex items-center justify-between mt-4">
+                                 <div className="flex -space-x-2">
+                                  {project.team.map((avatar, i) => (
+                                      <Avatar key={i} className="border-2 border-card h-8 w-8">
+                                          <AvatarImage src={avatar} />
+                                          <AvatarFallback>T{i}</AvatarFallback>
+                                      </Avatar>
+                                  ))}
+                                  </div>
+                                  <div className="flex items-center text-sm">
+                                    <div className={`w-2 h-2 rounded-full mr-2 ${project.statusColor}`} />
+                                    <span>{project.status}</span>
+                                  </div>
+                              </div>
+                              <Progress value={project.progress} className="mt-4 h-2" />
+                          </CardContent>
+                           <CardFooter className="p-4 pt-0">
+                             <Button variant="outline" size="sm" className="w-full" asChild>
+                               <Link href={`/dashboard/projects/${project.id}`}>View Project</Link>
+                             </Button>
+                           </CardFooter>
+                      </Card>
+                  ))}
+              </div>
+             ) : (
+                <div className="text-center py-12 border-2 border-dashed rounded-lg">
+                    <p className="text-muted-foreground">No projects match your profile.</p>
+                    <Button variant="link" onClick={() => setProjects(allProjects)}>View all projects</Button>
+                </div>
+             )}
         </div>
         <div>
            <h2 className="text-2xl font-headline font-semibold mb-4">Recent Activity</h2>
