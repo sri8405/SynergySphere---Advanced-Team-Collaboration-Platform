@@ -43,6 +43,12 @@ export default function AuthenticationPage() {
     setStrength(getStrength(newPassword));
   };
 
+  const strengthColor = (strength: number) => {
+    if (strength <= 2) return "bg-red-500";
+    if (strength <= 4) return "bg-yellow-500";
+    return "bg-green-500";
+  };
+
   const passwordStrengthIndicator = (
     <div className="flex mt-2 items-center gap-1">
       {Array.from({ length: 5 }).map((_, i) => (
@@ -53,12 +59,6 @@ export default function AuthenticationPage() {
       ))}
     </div>
   );
-
-  const strengthColor = (strength: number) => {
-    if (strength <= 2) return "bg-red-500";
-    if (strength <= 4) return "bg-yellow-500";
-    return "bg-green-500";
-  };
   
   const handleSocialLogin = (provider: string) => {
     toast({
