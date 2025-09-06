@@ -13,8 +13,9 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
-import { Briefcase, Calendar, Clock, DollarSign, Target, User, Users } from "lucide-react";
+import { Calendar, Clock, DollarSign, User, Users } from "lucide-react";
 import { initialProjects } from "../page";
+import { Label } from "@/components/ui/label";
 
 
 // This is a simplified data fetching function. In a real app, you'd fetch this from a database.
@@ -56,7 +57,7 @@ export default function ProjectDetailsPage({ params }: { params: { id: string } 
           </CardHeader>
           <CardContent className="space-y-6">
               <Separator />
-               <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+               <div className="grid grid-cols-2 md:grid-cols-3 gap-6">
                     <div className="flex items-center gap-4">
                         <DollarSign className="h-8 w-8 text-muted-foreground" />
                         <div>
