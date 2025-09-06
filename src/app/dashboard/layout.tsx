@@ -56,8 +56,8 @@ export default function DashboardLayout({
 }) {
   const pathname = usePathname();
   const { toast } = useToast();
-  const [projectNotifications, setProjectNotifications] = useState(3);
-  const [chatNotifications, setChatNotifications] = useState(5);
+  const [projectNotifications, setProjectNotifications] = useState(0);
+  const [chatNotifications, setChatNotifications] = useState(0);
 
   useEffect(() => {
     if (pathname.startsWith('/dashboard/projects')) {
