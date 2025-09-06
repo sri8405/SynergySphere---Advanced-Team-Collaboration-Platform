@@ -120,7 +120,7 @@ export default function ProjectsPage() {
                 <File className="h-4 w-4 mr-2" />
                 Export
             </Button>
-            <Button onClick={() => handleAction('New Project', '')}>
+            <Button onClick={() => handleAction('New Project', 'All Projects')}>
                 <PlusCircle className="h-4 w-4 mr-2" />
                 New Project
             </Button>
