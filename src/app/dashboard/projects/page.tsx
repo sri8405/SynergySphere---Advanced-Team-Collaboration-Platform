@@ -22,7 +22,7 @@ import {
 } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { MoreHorizontal, PlusCircle, File, ListFilter } from "lucide-react"
+import { MoreHorizontal, PlusCircle, File, ListFilter, UserPlus, Trash2 } from "lucide-react"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -58,6 +58,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Textarea } from "@/components/ui/textarea";
 import { Slider } from "@/components/ui/slider";
+import React from "react";
 
 
 const initialProjects = [
@@ -69,9 +70,9 @@ const initialProjects = [
     status: "In Progress",
     progress: 75,
     team: [
-      { src: "https://picsum.photos/id/10/32", fallback: "AV" },
-      { src: "https://picsum.photos/id/11/32", fallback: "JL" },
-      { src: "https://picsum.photos/id/12/32", fallback: "SM" },
+      { name: "Alex Ray", role: "Lead", src: "https://picsum.photos/id/10/32", fallback: "AR" },
+      { name: "Jordan Lee", role: "Designer", src: "https://picsum.photos/id/11/32", fallback: "JL" },
+      { name: "Casey Smith", role: "Developer", src: "https://picsum.photos/id/12/32", fallback: "CS" },
     ],
     lead: "Alex Ray",
     budget: "$250,000",
@@ -85,8 +86,8 @@ const initialProjects = [
     status: "On Hold",
     progress: 30,
     team: [
-      { src: "https://picsum.photos/id/13/32", fallback: "CD" },
-      { src: "https://picsum.photos/id/14/32", fallback: "EF" },
+      { name: "Taylor Green", role: "PM", src: "https://picsum.photos/id/13/32", fallback: "TG" },
+      { name: "Morgan Brown", role: "Engineer", src: "https://picsum.photos/id/14/32", fallback: "MB" },
     ],
     lead: "Jordan Lee",
     budget: "$150,000",
@@ -100,9 +101,7 @@ const initialProjects = [
     status: "Completed",
     progress: 100,
     team: [
-      { src: "https://picsum.photos/id/15/32", fallback: "GH" },
-      { src: "https://picsum.photos/id/16/32", fallback: "IJ" },
-      { src: "https://picsum.photos/id/17/32", fallback: "KL" },
+        { name: "Jamie Johnson", role: "QA", src: "https://picsum.photos/id/15/32", fallback: "JJ" },
     ],
     lead: "Casey Smith",
     budget: "$500,000",
@@ -117,17 +116,26 @@ const statusColors: { [key: string]: string } = {
   "Planning": "bg-gray-500",
 }
 
-type Project = typeof initialProjects[0];
+type TeamMember = {
+    name: string;
+    role: string;
+    src: string;
+    fallback: string;
+};
+type Project = Omit<typeof initialProjects[0], 'team'> & {
+    team: TeamMember[];
+};
 
 function ProjectsPageContent() {
   const { toast } = useToast();
   const searchParams = useSearchParams();
-  const [projects, setProjects] = useState(initialProjects);
+  const [projects, setProjects] = useState<Project[]>(initialProjects);
   const [statusFilter, setStatusFilter] = useState("All");
   const [isNewProjectDialogOpen, setIsNewProjectDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [editingProject, setEditingProject] = useState<Project | null>(null);
   const [editingProgress, setEditingProgress] = useState(0);
+  const [teamMembers, setTeamMembers] = useState<Omit<TeamMember, 'src' | 'fallback'>[]>([{ name: '', role: '' }]);
 
   useEffect(() => {
     if (searchParams.get('new') === 'true') {
@@ -135,11 +143,28 @@ function ProjectsPageContent() {
     }
   }, [searchParams]);
 
-  const handleAction = (action: string, description: string) => {
-    toast({
-      title: action,
-      description: description,
-    });
+  useEffect(() => {
+    if (editingProject) {
+        setEditingProgress(editingProject.progress);
+        setTeamMembers(editingProject.team.map(m => ({name: m.name, role: m.role})));
+    } else {
+        setTeamMembers([{ name: '', role: '' }]);
+    }
+  }, [editingProject]);
+  
+  const handleTeamMemberChange = (index: number, field: 'name' | 'role', value: string) => {
+    const newTeamMembers = [...teamMembers];
+    newTeamMembers[index][field] = value;
+    setTeamMembers(newTeamMembers);
+  };
+
+  const addTeamMember = () => {
+    setTeamMembers([...teamMembers, { name: '', role: '' }]);
+  };
+
+  const removeTeamMember = (index: number) => {
+    const newTeamMembers = teamMembers.filter((_, i) => i !== index);
+    setTeamMembers(newTeamMembers);
   };
 
   const handleExport = () => {
@@ -153,7 +178,10 @@ function ProjectsPageContent() {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    handleAction("Exported", "Project data has been exported as CSV.");
+    toast({
+      title: "Exported",
+      description: "Project data has been exported as CSV.",
+    });
   };
 
   const handleNewProjectSubmit = (event: React.FormEvent<HTMLFormElement>) => {
@@ -169,10 +197,11 @@ function ProjectsPageContent() {
       deadline: formData.get("deadline") as string,
       status: "Planning",
       progress: 0,
-      team: [],
+      team: teamMembers.filter(m => m.name).map((m, i) => ({...m, src: `https://picsum.photos/id/${50+i}/32`, fallback: m.name.substring(0,2).toUpperCase()})),
     };
     setProjects(prev => [newProject, ...prev]);
     setIsNewProjectDialogOpen(false);
+    setTeamMembers([{ name: '', role: '' }]);
     toast({ title: "Project Created", description: `Project "${newProject.name}" has been successfully created.` });
   };
   
@@ -190,6 +219,7 @@ function ProjectsPageContent() {
       budget: formData.get("budget") as string,
       deadline: formData.get("deadline") as string,
       progress: editingProgress,
+      team: teamMembers.filter(m => m.name).map((m, i) => ({...m, src: `https://picsum.photos/id/${60+i}/32`, fallback: m.name.substring(0,2).toUpperCase()})),
     };
     
     setProjects(prev => prev.map(p => p.id === updatedProject.id ? updatedProject : p));
@@ -200,7 +230,6 @@ function ProjectsPageContent() {
 
   const openEditDialog = (project: Project) => {
     setEditingProject(project);
-    setEditingProgress(project.progress);
     setIsEditDialogOpen(true);
   };
   
@@ -249,9 +278,9 @@ function ProjectsPageContent() {
                 <File className="h-4 w-4 mr-2" />
                 Export
             </Button>
-            <Dialog open={isNewProjectDialogOpen} onOpenChange={setIsNewProjectDialogOpen}>
+            <Dialog open={isNewProjectDialogOpen} onOpenChange={(isOpen) => { setIsNewProjectDialogOpen(isOpen); if (!isOpen) setEditingProject(null); }}>
               <DialogTrigger asChild>
-                <Button>
+                <Button onClick={() => setEditingProject(null)}>
                   <PlusCircle className="h-4 w-4 mr-2" />
                   New Project
                 </Button>
@@ -263,7 +292,7 @@ function ProjectsPageContent() {
                     Fill in the details below to add a new project.
                   </DialogDescription>
                 </DialogHeader>
-                <form id="new-project-form" onSubmit={handleNewProjectSubmit} className="space-y-4 py-4 max-h-[70vh] overflow-y-auto pr-4">
+                <form id="project-form" onSubmit={handleNewProjectSubmit} className="space-y-4 py-4 max-h-[70vh] overflow-y-auto pr-4">
                   <div className="space-y-2">
                     <Label htmlFor="name">Project Name</Label>
                     <Input id="name" name="name" placeholder="e.g., SynergySphere Redesign" required />
@@ -292,10 +321,34 @@ function ProjectsPageContent() {
                       <Input id="deadline" name="deadline" type="date" required />
                     </div>
                   </div>
+                  <div className="space-y-4">
+                      <Label>Team Members</Label>
+                      {teamMembers.map((member, index) => (
+                          <div key={index} className="flex items-center gap-2">
+                              <Input 
+                                  placeholder="Member Name" 
+                                  value={member.name} 
+                                  onChange={(e) => handleTeamMemberChange(index, 'name', e.target.value)}
+                              />
+                              <Input 
+                                  placeholder="Role" 
+                                  value={member.role} 
+                                  onChange={(e) => handleTeamMemberChange(index, 'role', e.target.value)}
+                              />
+                              <Button type="button" variant="ghost" size="icon" onClick={() => removeTeamMember(index)} disabled={teamMembers.length <= 1 && index === 0}>
+                                  <Trash2 className="h-4 w-4 text-destructive" />
+                              </Button>
+                          </div>
+                      ))}
+                      <Button type="button" variant="outline" size="sm" onClick={addTeamMember}>
+                          <UserPlus className="h-4 w-4 mr-2"/>
+                          Add Member
+                      </Button>
+                  </div>
                 </form>
                 <DialogFooter>
                   <Button variant="ghost" onClick={() => setIsNewProjectDialogOpen(false)}>Cancel</Button>
-                  <Button type="submit" form="new-project-form">Create Project</Button>
+                  <Button type="submit" form="project-form">Create Project</Button>
                 </DialogFooter>
               </DialogContent>
             </Dialog>
@@ -359,7 +412,7 @@ function ProjectsPageContent() {
                       <DropdownMenuContent align="end">
                         <DropdownMenuLabel>Actions</DropdownMenuLabel>
                         <DropdownMenuItem onClick={() => openEditDialog(project)}>Edit</DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => handleAction('View Details clicked', 'This would navigate to a detailed project view.')}>View Details</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => toast({ title: 'View Details clicked', description: 'This would navigate to a detailed project view.' })}>View Details</DropdownMenuItem>
                         <DropdownMenuSeparator />
                         <AlertDialog>
                           <AlertDialogTrigger asChild>
@@ -391,7 +444,7 @@ function ProjectsPageContent() {
       </Card>
 
       {/* Edit Project Dialog */}
-      <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+      <Dialog open={isEditDialogOpen} onOpenChange={(isOpen) => { setIsEditDialogOpen(isOpen); if (!isOpen) setEditingProject(null); }}>
         <DialogContent className="sm:max-w-[600px]">
           <DialogHeader>
             <DialogTitle>Edit Project</DialogTitle>
@@ -399,33 +452,34 @@ function ProjectsPageContent() {
               Update the details for "{editingProject?.name}".
             </DialogDescription>
           </DialogHeader>
+          {editingProject && (
           <form id="edit-project-form" onSubmit={handleEditProjectSubmit} className="space-y-4 py-4 max-h-[70vh] overflow-y-auto pr-4">
              <div className="space-y-2">
               <Label htmlFor="edit-name">Project Name</Label>
-              <Input id="edit-name" name="name" defaultValue={editingProject?.name} required />
+              <Input id="edit-name" name="name" defaultValue={editingProject.name} required />
             </div>
              <div className="space-y-2">
                 <Label htmlFor="edit-description">Description</Label>
-                <Textarea id="edit-description" name="description" defaultValue={editingProject?.description} required />
+                <Textarea id="edit-description" name="description" defaultValue={editingProject.description} required />
             </div>
             <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                     <Label htmlFor="edit-category">Category</Label>
-                    <Input id="edit-category" name="category" defaultValue={editingProject?.category} required />
+                    <Input id="edit-category" name="category" defaultValue={editingProject.category} required />
                 </div>
                 <div className="space-y-2">
                     <Label htmlFor="edit-lead">Project Lead</Label>
-                    <Input id="edit-lead" name="lead" defaultValue={editingProject?.lead} required />
+                    <Input id="edit-lead" name="lead" defaultValue={editingProject.lead} required />
                 </div>
             </div>
             <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                     <Label htmlFor="edit-budget">Budget</Label>
-                    <Input id="edit-budget" name="budget" defaultValue={editingProject?.budget} required />
+                    <Input id="edit-budget" name="budget" defaultValue={editingProject.budget} required />
                 </div>
                 <div className="space-y-2">
                     <Label htmlFor="edit-deadline">Deadline</Label>
-                    <Input id="edit-deadline" name="deadline" type="date" defaultValue={editingProject?.deadline} required />
+                    <Input id="edit-deadline" name="deadline" type="date" defaultValue={editingProject.deadline} required />
                 </div>
             </div>
             <div className="space-y-2">
@@ -439,7 +493,32 @@ function ProjectsPageContent() {
                 onValueChange={(value) => setEditingProgress(value[0])}
               />
             </div>
+            <div className="space-y-4">
+                <Label>Team Members</Label>
+                {teamMembers.map((member, index) => (
+                    <div key={index} className="flex items-center gap-2">
+                        <Input 
+                            placeholder="Member Name" 
+                            value={member.name} 
+                            onChange={(e) => handleTeamMemberChange(index, 'name', e.target.value)}
+                        />
+                        <Input 
+                            placeholder="Role" 
+                            value={member.role} 
+                            onChange={(e) => handleTeamMemberChange(index, 'role', e.target.value)}
+                        />
+                        <Button type="button" variant="ghost" size="icon" onClick={() => removeTeamMember(index)}>
+                            <Trash2 className="h-4 w-4 text-destructive" />
+                        </Button>
+                    </div>
+                ))}
+                <Button type="button" variant="outline" size="sm" onClick={addTeamMember}>
+                    <UserPlus className="h-4 w-4 mr-2"/>
+                    Add Member
+                </Button>
+            </div>
           </form>
+          )}
           <DialogFooter>
             <Button variant="ghost" onClick={() => setIsEditDialogOpen(false)}>Cancel</Button>
             <Button type="submit" form="edit-project-form">Save Changes</Button>
@@ -457,3 +536,5 @@ export default function ProjectsPage() {
     </React.Suspense>
   )
 }
+
+    
