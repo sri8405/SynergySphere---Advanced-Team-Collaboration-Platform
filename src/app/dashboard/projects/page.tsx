@@ -2,6 +2,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Link from 'next/link';
 import { useSearchParams } from "next/navigation";
 import {
   Table,
@@ -122,7 +123,7 @@ type TeamMember = {
     src: string;
     fallback: string;
 };
-type Project = Omit<typeof initialProjects[0], 'team'> & {
+export type Project = Omit<typeof initialProjects[0], 'team'> & {
     team: TeamMember[];
 };
 
@@ -411,8 +412,10 @@ function ProjectsPageContent() {
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                        <DropdownMenuItem asChild>
+                          <Link href={`/dashboard/projects/${project.id}`}>View Details</Link>
+                        </DropdownMenuItem>
                         <DropdownMenuItem onClick={() => openEditDialog(project)}>Edit</DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => toast({ title: 'View Details clicked', description: 'This would navigate to a detailed project view.' })}>View Details</DropdownMenuItem>
                         <DropdownMenuSeparator />
                         <AlertDialog>
                           <AlertDialogTrigger asChild>
@@ -536,5 +539,3 @@ export default function ProjectsPage() {
     </React.Suspense>
   )
 }
-
-    

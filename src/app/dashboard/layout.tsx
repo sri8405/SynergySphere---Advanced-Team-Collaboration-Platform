@@ -56,7 +56,7 @@ export default function DashboardLayout({
   const pathname = usePathname();
   const { toast } = useToast();
 
-  const isActive = (href: string) => pathname === href;
+  const isActive = (href: string) => pathname.startsWith(href) && (href !== '/dashboard' || pathname === '/dashboard');
 
   const handleSearchSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -69,6 +69,62 @@ export default function DashboardLayout({
       });
     }
   };
+
+  const getBreadcrumbs = () => {
+    const segments = pathname.split('/').filter(Boolean);
+    let path = '';
+    const breadcrumbs = [];
+
+    // Always add Dashboard link
+     if (segments.length > 1) {
+       breadcrumbs.push(
+        <BreadcrumbItem key="dashboard">
+          <BreadcrumbLink asChild>
+            <Link href="/dashboard">Dashboard</Link>
+          </BreadcrumbLink>
+        </BreadcrumbItem>
+      );
+    }
+    
+    segments.slice(1).forEach((segment, index) => {
+      path += `/${segment}`;
+      const isLast = index === segments.length - 2;
+
+      // Check if the segment is a project ID (simple check)
+      const isProjectId = segment.startsWith('proj-');
+
+      if (!isLast && !isProjectId) {
+         breadcrumbs.push(<BreadcrumbSeparator key={`sep-${index}`} />);
+         breadcrumbs.push(
+            <BreadcrumbItem key={path}>
+              <BreadcrumbLink asChild>
+                <Link href={`/dashboard${path}`}>{segment.charAt(0).toUpperCase() + segment.slice(1).replace('-', ' ')}</Link>
+              </BreadcrumbLink>
+            </BreadcrumbItem>
+         );
+      } else if (isLast || isProjectId) {
+         breadcrumbs.push(<BreadcrumbSeparator key={`sep-final`} />);
+         breadcrumbs.push(
+          <BreadcrumbItem key="current">
+            <BreadcrumbPage className="capitalize">
+              {decodeURIComponent(segment).replace('-', ' ')}
+            </BreadcrumbPage>
+          </BreadcrumbItem>
+        );
+      }
+    });
+
+    if (segments.length <= 1) {
+       breadcrumbs.push(
+        <BreadcrumbItem key="current">
+            <BreadcrumbPage>Dashboard</BreadcrumbPage>
+        </BreadcrumbItem>
+       );
+    }
+
+    return breadcrumbs;
+  };
+
 
   return (
     <SidebarProvider>
@@ -139,17 +195,7 @@ export default function DashboardLayout({
           <SidebarTrigger className="lg:hidden" />
           <Breadcrumb className="hidden md:flex">
             <BreadcrumbList>
-              <BreadcrumbItem>
-                <BreadcrumbLink asChild>
-                  <Link href="/dashboard">Dashboard</Link>
-                </BreadcrumbLink>
-              </BreadcrumbItem>
-              <BreadcrumbSeparator />
-              <BreadcrumbItem>
-                <BreadcrumbPage className="capitalize">
-                  {pathname.split("/").pop()?.replace('-', ' ')}
-                </BreadcrumbPage>
-              </BreadcrumbItem>
+              {getBreadcrumbs()}
             </BreadcrumbList>
           </Breadcrumb>
           <div className="flex w-full items-center gap-4 md:ml-auto md:gap-2 lg:gap-4">

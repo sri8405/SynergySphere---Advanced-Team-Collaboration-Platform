@@ -30,6 +30,7 @@ import { useToast } from "@/hooks/use-toast";
 
 const projects = [
   {
+    id: "proj-1",
     name: "QuantumLeap AI",
     category: "AI Development",
     progress: 75,
@@ -44,6 +45,7 @@ const projects = [
     dataAiHint: "abstract technology"
   },
   {
+    id: "proj-2",
     name: "EcoSustain Dashboard",
     category: "SaaS Platform",
     progress: 45,
@@ -57,6 +59,7 @@ const projects = [
     dataAiHint: "nature data"
   },
   {
+    id: "proj-3",
     name: "NovaGaze VR",
     category: "Virtual Reality",
     progress: 90,
@@ -72,6 +75,7 @@ const projects = [
     dataAiHint: "virtual reality"
   },
   {
+    id: "proj-4",
     name: "Helios Mobile App",
     category: "Mobile Application",
     progress: 100,
@@ -211,7 +215,7 @@ export default function DashboardPage() {
                         </CardContent>
                          <CardFooter className="p-4 pt-0">
                            <Button variant="outline" size="sm" className="w-full" asChild>
-                             <Link href="/dashboard/projects">View Project</Link>
+                             <Link href={`/dashboard/projects/${project.id}`}>View Project</Link>
                            </Button>
                          </CardFooter>
                     </Card>
