@@ -13,6 +13,7 @@ import {
   DragStartEvent,
   DragOverlay,
   useDroppable,
+  DragOverEvent,
 } from "@dnd-kit/core";
 import {
   SortableContext,
@@ -204,6 +205,7 @@ export default function TasksPage() {
   );
 
   const findColumn = (taskId: string): ColumnId | undefined => {
+    if (!taskId) return undefined;
     return (Object.keys(columns) as ColumnId[]).find((key) =>
       columns[key].some((task) => task.id === taskId)
     );
@@ -251,6 +253,41 @@ export default function TasksPage() {
       }
     }
   };
+  
+  const handleDragOver = (event: DragOverEvent) => {
+    const { active, over } = event;
+    if (!over) return;
+
+    const activeId = active.id as string;
+    const overId = over.id as string;
+
+    const activeColumn = findColumn(activeId);
+    // Dropping over a column or a task in a column
+    const overColumn = findColumn(overId) || (Object.keys(columns).includes(overId) ? overId as ColumnId : undefined);
+
+    if (!activeColumn || !overColumn || activeColumn === overColumn) {
+      return;
+    }
+    
+    setColumns((prev) => {
+      const activeItems = prev[activeColumn];
+      const overItems = prev[overColumn];
+      const activeIndex = activeItems.findIndex((t) => t.id === activeId);
+      let overIndex = overItems.findIndex((t) => t.id === overId);
+      
+      let newColumns = { ...prev };
+      const [movedItem] = newColumns[activeColumn].splice(activeIndex, 1);
+      
+      if (overIndex >= 0) {
+        newColumns[overColumn].splice(overIndex, 0, movedItem);
+      } else {
+        // Dropping in an empty column or at the end
+         newColumns[overColumn] = [...overItems, movedItem];
+      }
+      
+      return newColumns;
+    });
+  };
 
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
@@ -259,85 +296,32 @@ export default function TasksPage() {
     if (!over) return;
     
     const activeColumn = findColumn(active.id as string);
-    const overContainer = over.data.current?.droppableContainer?.id || over.data.current?.sortable?.containerId;
-
-    if (!activeColumn || !overContainer) return;
+    const overColumn = findColumn(over.id as string) || (over.id as ColumnId);
     
-    const activeIndex = columns[activeColumn].findIndex(t => t.id === active.id);
-    const overIndex = columns[overContainer as ColumnId].findIndex(t => t.id === over.id);
-
-    if (activeColumn === overContainer) {
-        if (activeIndex !== overIndex && overIndex !== -1) {
-            setColumns(prev => ({
-                ...prev,
-                [activeColumn]: arrayMove(prev[activeColumn], activeIndex, overIndex)
-            }));
-        }
-    } else {
-        let newColumns = { ...columns };
-        const [movedTask] = newColumns[activeColumn].splice(activeIndex, 1);
-
-        const newOverIndex = over.id in newColumns[overContainer as ColumnId].reduce((acc, t) => ({...acc, [t.id]: true}), {})
-          ? newColumns[overContainer as ColumnId].findIndex(t => t.id === over.id)
-          : newColumns[overContainer as ColumnId].length;
-
-        newColumns[overContainer as ColumnId].splice(newOverIndex, 0, movedTask);
-        setColumns(newColumns);
-        toast({
-            title: "Task Moved",
-            description: `Moved "${movedTask.title}" to ${overContainer}.`
-        })
-    }
-  };
-
-  const handleDragOver = (event: any) => {
-    const { active, over } = event;
-    if (!over) return;
-
-    const activeId = active.id;
-    const overId = over.id;
-
-    if (activeId === overId) return;
-
-    const activeColumn = findColumn(activeId);
-    let overColumn = findColumn(overId);
-    if (!overColumn) {
-        overColumn = over.id;
-    }
-
-
-    if (!activeColumn || !overColumn || activeColumn === overColumn) {
+    if (!activeColumn || !overColumn || activeColumn !== overColumn) {
+       // This logic is now mostly handled by onDragOver
+      // But we can keep reordering logic for the same column here
       return;
     }
 
-    setColumns((prev) => {
-      const activeItems = prev[activeColumn as ColumnId];
-      const overItems = prev[overColumn as ColumnId];
-      const activeIndex = activeItems.findIndex((t) => t.id === activeId);
-      
-      const newColumns = { ...prev };
-      const [movedItem] = newColumns[activeColumn as ColumnId].splice(activeIndex, 1);
-      
-      if(over.data.current?.sortable) {
-        const overIndex = newColumns[overColumn as ColumnId].findIndex(t => t.id === over.id);
-        newColumns[overColumn as ColumnId].splice(overIndex, 0, movedItem);
-      } else {
-        // Dropping in an empty column
-        newColumns[overColumn as ColumnId].push(movedItem);
-      }
+    const activeIndex = columns[activeColumn].findIndex(t => t.id === active.id);
+    const overIndex = columns[overColumn].findIndex(t => t.id === over.id);
 
-      return newColumns;
-    });
+    if (activeIndex !== overIndex) {
+      setColumns(prev => ({
+        ...prev,
+        [overColumn]: arrayMove(prev[overColumn], activeIndex, overIndex)
+      }));
+    }
   };
-
 
   return (
     <DndContext
       sensors={sensors}
       collisionDetection={closestCenter}
       onDragStart={handleDragStart}
-      onDragEnd={handleDragEnd}
       onDragOver={handleDragOver}
+      onDragEnd={handleDragEnd}
     >
       <div className="space-y-6 h-full flex flex-col">
         <div>
@@ -391,6 +375,7 @@ export function TaskCard({
     <Card className={`cursor-grab active:cursor-grabbing ${isOverlay ? 'shadow-lg' : ''}`}>
       <CardHeader className="p-4 flex flex-row justify-between items-start">
         <CardTitle className="text-base font-medium pr-2">{task.title}</CardTitle>
+        {onUpdateTask && onDeleteTask && (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon" className="h-6 w-6 shrink-0">
@@ -402,7 +387,7 @@ export function TaskCard({
                     trigger={<DropdownMenuItem onSelect={(e) => e.preventDefault()}>Edit</DropdownMenuItem>}
                     formTitle="Edit Task"
                     task={task}
-                    onSave={(updatedData) => onUpdateTask && onUpdateTask({ ...task, ...updatedData })}
+                    onSave={(updatedData) => onUpdateTask({ ...task, ...updatedData })}
                 />
                  <AlertDialog>
                     <AlertDialogTrigger asChild>
@@ -426,6 +411,7 @@ export function TaskCard({
                 </AlertDialog>
             </DropdownMenuContent>
         </DropdownMenu>
+        )}
       </CardHeader>
       <CardContent className="p-4 pt-0 space-y-4">
         <div className="flex items-center justify-between text-sm text-muted-foreground">
