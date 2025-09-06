@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
   Bell,
   Briefcase,
@@ -49,6 +52,10 @@ export default function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const pathname = usePathname();
+
+  const isActive = (href: string) => pathname === href;
+
   return (
     <SidebarProvider>
       <Sidebar>
@@ -61,39 +68,39 @@ export default function DashboardLayout({
         <SidebarContent>
           <SidebarMenu>
             <SidebarMenuItem>
-              <SidebarMenuButton href="/dashboard">
+              <SidebarMenuButton href="/dashboard" isActive={isActive('/dashboard')}>
                 <Home />
                 Dashboard
               </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
-              <SidebarMenuButton href="/dashboard/projects">
+              <SidebarMenuButton href="/dashboard/projects" isActive={isActive('/dashboard/projects')}>
                 <Briefcase />
                 Projects
                 <SidebarMenuBadge>3</SidebarMenuBadge>
               </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
-              <SidebarMenuButton href="/dashboard/tasks">
+              <SidebarMenuButton href="/dashboard/tasks" isActive={isActive('/dashboard/tasks')}>
                 <Kanban />
                 Tasks
               </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
-              <SidebarMenuButton href="/dashboard/chat">
+              <SidebarMenuButton href="/dashboard/chat" isActive={isActive('/dashboard/chat')}>
                 <MessagesSquare />
                 Chat
                 <SidebarMenuBadge>5</SidebarMenuBadge>
               </SidebarMenuButton>
             </SidebarMenuItem>
              <SidebarMenuItem>
-              <SidebarMenuButton href="/dashboard/teams">
+              <SidebarMenuButton href="/dashboard/teams" isActive={isActive('/dashboard/teams')}>
                 <Users />
                 Teams
               </SidebarMenuButton>
             </SidebarMenuItem>
              <SidebarMenuItem>
-              <SidebarMenuButton href="/dashboard/settings">
+              <SidebarMenuButton href="/dashboard/settings" isActive={isActive('/dashboard/settings')}>
                 <Settings />
                 Settings
               </SidebarMenuButton>
@@ -108,8 +115,14 @@ export default function DashboardLayout({
             <BreadcrumbList>
               <BreadcrumbItem>
                 <BreadcrumbLink asChild>
-                  <Link href="#">Dashboard</Link>
+                  <Link href="/dashboard">Dashboard</Link>
                 </BreadcrumbLink>
+              </BreadcrumbItem>
+              <BreadcrumbSeparator />
+              <BreadcrumbItem>
+                <BreadcrumbPage className="capitalize">
+                  {pathname.split("/").pop()?.replace('-', ' ')}
+                </BreadcrumbPage>
               </BreadcrumbItem>
             </BreadcrumbList>
           </Breadcrumb>
@@ -141,7 +154,9 @@ export default function DashboardLayout({
               <DropdownMenuContent align="end">
                 <DropdownMenuLabel>My Account</DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem>Settings</DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href="/dashboard/settings">Settings</Link>
+                </DropdownMenuItem>
                 <DropdownMenuItem>Support</DropdownMenuItem>
                 <DropdownMenuSeparator />
                  <DropdownMenuItem asChild>
