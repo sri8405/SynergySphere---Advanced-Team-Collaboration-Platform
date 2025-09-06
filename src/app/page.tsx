@@ -204,7 +204,7 @@ export default function AuthenticationPage() {
                 </div>
               </CardContent>
               <CardFooter className="flex flex-col gap-4">
-                 <Link href="/dashboard" className="w-full">
+                 <Link href="/onboarding" className="w-full">
                   <Button className="w-full">Sign Up</Button>
                 </Link>
                  <p className="px-8 text-center text-sm text-muted-foreground">
