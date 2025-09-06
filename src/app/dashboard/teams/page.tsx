@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import {
@@ -12,7 +12,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { Github, Linkedin, Mail, PlusCircle, Twitter } from "lucide-react"
+import { Github, Linkedin, Mail, PlusCircle, Twitter, Users } from "lucide-react"
 import { useToast } from "@/hooks/use-toast";
 import {
   Dialog,
@@ -27,91 +27,55 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 
 
-const teamMembers = [
-  {
-    name: "Alex Ray",
-    role: "Lead Developer",
-    avatar: "https://picsum.photos/id/10/200",
-    fallback: "AR",
-    bio: "Building the future, one line of code at a time. Passionate about AI and open source.",
-    social: {
-      twitter: "#",
-      linkedin: "#",
-      github: "#",
-    },
-  },
-  {
-    name: "Jordan Lee",
-    role: "UX/UI Designer",
-    avatar: "https://picsum.photos/id/11/200",
-    fallback: "JL",
-    bio: "Crafting intuitive and beautiful user experiences. Believer in human-centered design.",
-     social: {
-      twitter: "#",
-      linkedin: "#",
-      github: "#",
-    },
-  },
-  {
-    name: "Casey Smith",
-    role: "Project Manager",
-    avatar: "https://picsum.photos/id/12/200",
-    fallback: "CS",
-    bio: "Guiding teams to success with clear communication and agile methodologies.",
-     social: {
-      twitter: "#",
-      linkedin: "#",
-      github: "#",
-    },
-  },
-  {
-    name: "Taylor Green",
-    role: "Frontend Developer",
-    avatar: "https://picsum.photos/id/13/200",
-    fallback: "TG",
-    bio: "Bringing designs to life with React and modern web technologies.",
-     social: {
-      twitter: "#",
-      linkedin: "#",
-      github: "#",
-    },
-  },
-  {
-    name: "Morgan Brown",
-    role: "Backend Developer",
-    avatar: "https://picsum.photos/id/14/200",
-    fallback: "MB",
-    bio: "Architecting robust and scalable systems. Expert in Node.js and cloud infrastructure.",
-     social: {
-      twitter: "#",
-      linkedin: "#",
-      github: "#",
-    },
-  },
-  {
-    name: "Jamie Johnson",
-    role: "QA Engineer",
-    avatar: "https://picsum.photos/id/15/200",
-    fallback: "JJ",
-    bio: "Ensuring quality and reliability. If there's a bug, I'll find it.",
-     social: {
-      twitter: "#",
-      linkedin: "#",
-      github: "#",
-    },
-  },
-]
+type SocialLinks = {
+  twitter: string;
+  linkedin: string;
+  github: string;
+}
+
+type TeamMember = {
+  name: string;
+  role: string;
+  avatar: string;
+  fallback: string;
+  bio: string;
+  social: SocialLinks;
+}
+
+const initialTeamMembers: TeamMember[] = []
 
 export default function TeamsPage() {
   const { toast } = useToast();
+  const [teamMembers, setTeamMembers] = useState<TeamMember[]>(initialTeamMembers);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [inviteEmail, setInviteEmail] = useState("");
 
+  useEffect(() => {
+    const storedMembers = localStorage.getItem('teamMembers');
+    if (storedMembers) {
+      setTeamMembers(JSON.parse(storedMembers));
+    }
+  }, []);
+
+  useEffect(() => {
+    localStorage.setItem('teamMembers', JSON.stringify(teamMembers));
+  }, [teamMembers]);
+
   const handleInvite = () => {
     if (inviteEmail && inviteEmail.includes('@')) {
+      const name = inviteEmail.split('@')[0].replace('.', ' ').replace(/\b\w/g, l => l.toUpperCase());
+      const newMember: TeamMember = {
+        name,
+        role: "New Member",
+        avatar: `https://picsum.photos/seed/${inviteEmail}/200`,
+        fallback: name.substring(0, 2).toUpperCase(),
+        bio: "This new team member hasn't added a bio yet.",
+        social: { twitter: "#", linkedin: "#", github: "#" },
+      };
+      setTeamMembers(prev => [...prev, newMember]);
       toast({
         title: "Invitation Sent!",
-        description: `An invitation has been sent to ${inviteEmail}.`,
+        description: `${name} has been added to the team.`,
       });
       setDialogOpen(false);
       setInviteEmail("");
@@ -172,34 +136,46 @@ export default function TeamsPage() {
         </Dialog>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-        {teamMembers.map((member) => (
-          <Card key={member.name} className="text-center hover:shadow-xl transition-shadow duration-300">
-            <CardHeader className="items-center">
-              <Avatar className="w-24 h-24 mb-4 border-4 border-background">
-                <AvatarImage src={member.avatar} alt={member.name} />
-                <AvatarFallback>{member.fallback}</AvatarFallback>
-              </Avatar>
-              <CardTitle className="font-headline">{member.name}</CardTitle>
-              <CardDescription>{member.role}</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <p className="text-muted-foreground text-sm">{member.bio}</p>
-            </CardContent>
-            <CardFooter className="justify-center gap-2">
-              <Button variant="outline" size="icon" asChild>
-                <a href={member.social.twitter} target="_blank" rel="noopener noreferrer"><Twitter className="h-4 w-4" /></a>
-              </Button>
-              <Button variant="outline" size="icon" asChild>
-                <a href={member.social.linkedin} target="_blank" rel="noopener noreferrer"><Linkedin className="h-4 w-4" /></a>
-              </Button>
-              <Button variant="outline" size="icon" asChild>
-                <a href={member.social.github} target="_blank" rel="noopener noreferrer"><Github className="h-4 w-4" /></a>
-              </Button>
-            </CardFooter>
-          </Card>
-        ))}
-      </div>
+       {teamMembers.length > 0 ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          {teamMembers.map((member) => (
+            <Card key={member.name} className="text-center hover:shadow-xl transition-shadow duration-300">
+              <CardHeader className="items-center">
+                <Avatar className="w-24 h-24 mb-4 border-4 border-background">
+                  <AvatarImage src={member.avatar} alt={member.name} />
+                  <AvatarFallback>{member.fallback}</AvatarFallback>
+                </Avatar>
+                <CardTitle className="font-headline">{member.name}</CardTitle>
+                <CardDescription>{member.role}</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <p className="text-muted-foreground text-sm">{member.bio}</p>
+              </CardContent>
+              <CardFooter className="justify-center gap-2">
+                <Button variant="outline" size="icon" asChild>
+                  <a href={member.social.twitter} target="_blank" rel="noopener noreferrer"><Twitter className="h-4 w-4" /></a>
+                </Button>
+                <Button variant="outline" size="icon" asChild>
+                  <a href={member.social.linkedin} target="_blank" rel="noopener noreferrer"><Linkedin className="h-4 w-4" /></a>
+                </Button>
+                <Button variant="outline" size="icon" asChild>
+                  <a href={member.social.github} target="_blank" rel="noopener noreferrer"><Github className="h-4 w-4" /></a>
+                </Button>
+              </CardFooter>
+            </Card>
+          ))}
+        </div>
+      ) : (
+         <div className="text-center py-12 border-2 border-dashed rounded-lg flex flex-col items-center">
+            <Users className="h-12 w-12 text-muted-foreground mb-4" />
+            <h3 className="text-xl font-semibold">Your Team is Empty</h3>
+            <p className="text-muted-foreground mb-4">Invite your first team member to get started.</p>
+            <Button onClick={() => setDialogOpen(true)}>
+              <PlusCircle className="h-4 w-4 mr-2" />
+              Invite a Member
+            </Button>
+        </div>
+      )}
     </div>
   )
 }

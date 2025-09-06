@@ -28,68 +28,10 @@ import {
 
 import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/use-toast";
+import { Project } from "./projects/data";
 
-const allProjects = [
-  {
-    id: "proj-1",
-    name: "QuantumLeap AI",
-    category: "AI Development",
-    progress: 75,
-    status: "In Progress",
-    statusColor: "bg-yellow-500",
-    team: [
-      "https://picsum.photos/id/10/32",
-      "https://picsum.photos/id/11/32",
-      "https://picsum.photos/id/12/32",
-    ],
-    image: "https://picsum.photos/seed/quantum/600/400",
-    dataAiHint: "abstract technology"
-  },
-  {
-    id: "proj-2",
-    name: "EcoSustain Dashboard",
-    category: "SaaS Platform",
-    progress: 45,
-    status: "In Progress",
-    statusColor: "bg-yellow-500",
-    team: [
-      "https://picsum.photos/id/13/32",
-      "https://picsum.photos/id/14/32",
-    ],
-    image: "https://picsum.photos/seed/eco/600/400",
-    dataAiHint: "nature data"
-  },
-  {
-    id: "proj-3",
-    name: "NovaGaze VR",
-    category: "Virtual Reality",
-    progress: 90,
-    status: "Nearing Completion",
-    statusColor: "bg-blue-500",
-    team: [
-      "https://picsum.photos/id/15/32",
-      "https://picsum.photos/id/16/32",
-      "https://picsum.photos/id/17/32",
-      "https://picsum.photos/id/18/32",
-    ],
-    image: "https://picsum.photos/seed/nova/600/400",
-    dataAiHint: "virtual reality"
-  },
-  {
-    id: "proj-4",
-    name: "Helios Mobile App",
-    category: "Mobile Application",
-    progress: 100,
-    status: "Completed",
-    statusColor: "bg-green-500",
-    team: [
-      "https://picsum.photos/id/19/32",
-      "https://picsum.photos/id/20/32",
-    ],
-    image: "https://picsum.photos/seed/helios/600/400",
-    dataAiHint: "mobile app"
-  },
-];
+const allProjects: Project[] = [];
+
 
 const activities = [
     { user: "Alex Ray", avatar: "https://picsum.photos/id/21/32", action: "commented on", task: "Redesign login flow", project: "QuantumLeap AI", time: "2m ago" },
@@ -106,23 +48,27 @@ export default function DashboardPage() {
   const [welcomeMessage, setWelcomeMessage] = useState("Welcome Back!");
   
   useEffect(() => {
+    // This is a placeholder for fetching projects.
+    // In a real app, you'd fetch this from a database and it would be empty initially.
+    const storedProjects = localStorage.getItem('projects');
+    const initialProjects = storedProjects ? JSON.parse(storedProjects) : [];
+    setProjects(initialProjects);
+
     const role = localStorage.getItem('onboardingRole');
     if (role) {
       setWelcomeMessage(`Welcome Back, ${role}!`);
       
       const roleToCategoryMap: {[key: string]: string[]} = {
-        "Developer": ["AI Development", "Virtual Reality", "Mobile Application"],
-        "Designer": ["Virtual Reality", "Mobile Application"],
-        "Project Manager": ["SaaS Platform"],
+        "Developer": ["AI Development", "Virtual Reality", "Mobile Application", "SaaS"],
+        "Designer": ["Virtual Reality", "Mobile Application", "SaaS"],
+        "Project Manager": ["SaaS"],
         "Student": [],
       };
 
       const relevantCategories = roleToCategoryMap[role];
-      if (relevantCategories && relevantCategories.length > 0) {
-        const filteredProjects = allProjects.filter(p => relevantCategories.includes(p.category));
+      if (relevantCategories && relevantCategories.length > 0 && initialProjects.length > 0) {
+        const filteredProjects = initialProjects.filter((p: Project) => relevantCategories.includes(p.category));
         setProjects(filteredProjects);
-      } else {
-        setProjects(allProjects);
       }
     }
   }, []);
@@ -160,7 +106,7 @@ export default function DashboardPage() {
           <CardContent>
             <div className="text-2xl font-bold">{projects.length}</div>
             <p className="text-xs text-muted-foreground">
-              Relevant to you
+             {projects.length > 0 ? "Managed by you" : "Create a project to get started"}
             </p>
           </CardContent>
         </Card>
@@ -172,9 +118,9 @@ export default function DashboardPage() {
             <Users className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">+2350</div>
+            <div className="text-2xl font-bold">+0</div>
             <p className="text-xs text-muted-foreground">
-              +180.1% from last month
+              No tasks completed yet
             </p>
           </CardContent>
         </Card>
@@ -184,9 +130,9 @@ export default function DashboardPage() {
             <CreditCard className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">42</div>
+            <div className="text-2xl font-bold">1</div>
             <p className="text-xs text-muted-foreground">
-              +5 since last month
+              Just you for now
             </p>
           </CardContent>
         </Card>
@@ -196,7 +142,7 @@ export default function DashboardPage() {
             <Activity className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">+8</div>
+            <div className="text-2xl font-bold">+1</div>
             <p className="text-xs text-muted-foreground">
               Online
             </p>
@@ -212,12 +158,12 @@ export default function DashboardPage() {
                       <Card key={project.name} className="overflow-hidden hover:shadow-xl transition-shadow duration-300">
                         <CardHeader className="p-0">
                            <Image
-                            src={project.image}
+                            src={`https://picsum.photos/seed/${project.id}/600/400`}
                             alt={project.name}
                             width={600}
                             height={400}
                             className="w-full h-40 object-cover"
-                            data-ai-hint={project.dataAiHint}
+                            data-ai-hint={project.category}
                           />
                         </CardHeader>
                           <CardContent className="p-4">
@@ -225,15 +171,15 @@ export default function DashboardPage() {
                               <CardTitle className="text-lg font-headline">{project.name}</CardTitle>
                                <div className="flex items-center justify-between mt-4">
                                  <div className="flex -space-x-2">
-                                  {project.team.map((avatar, i) => (
+                                  {project.team.map((member, i) => (
                                       <Avatar key={i} className="border-2 border-card h-8 w-8">
-                                          <AvatarImage src={avatar} />
+                                          <AvatarImage src={member.src} />
                                           <AvatarFallback>T{i}</AvatarFallback>
                                       </Avatar>
                                   ))}
                                   </div>
                                   <div className="flex items-center text-sm">
-                                    <div className={`w-2 h-2 rounded-full mr-2 ${project.statusColor}`} />
+                                    <div className={`w-2 h-2 rounded-full mr-2 bg-gray-500`} />
                                     <span>{project.status}</span>
                                   </div>
                               </div>
@@ -248,9 +194,14 @@ export default function DashboardPage() {
                   ))}
               </div>
              ) : (
-                <div className="text-center py-12 border-2 border-dashed rounded-lg">
-                    <p className="text-muted-foreground">No projects match your profile.</p>
-                    <Button variant="link" onClick={() => setProjects(allProjects)}>View all projects</Button>
+                <div className="text-center py-12 border-2 border-dashed rounded-lg flex flex-col items-center">
+                    <Briefcase className="h-12 w-12 text-muted-foreground mb-4" />
+                    <h3 className="text-xl font-semibold">No Projects Yet</h3>
+                    <p className="text-muted-foreground mb-4">Click the button below to create your first project.</p>
+                    <Button onClick={handleNewProjectClick}>
+                      <PlusCircle className="h-4 w-4 mr-2" />
+                      Create a Project
+                    </Button>
                 </div>
              )}
         </div>
@@ -258,6 +209,7 @@ export default function DashboardPage() {
            <h2 className="text-2xl font-headline font-semibold mb-4">Recent Activity</h2>
              <Card>
                 <CardContent className="pt-6">
+                  {activities.length > 0 ? (
                     <div className="space-y-6">
                     {activities.map((activity, i) => (
                        <div key={i} className="flex items-start gap-4">
@@ -274,6 +226,11 @@ export default function DashboardPage() {
                         </div>
                     ))}
                     </div>
+                  ) : (
+                    <div className="text-center text-muted-foreground py-12">
+                      <p>No recent activity.</p>
+                    </div>
+                  )}
                 </CardContent>
             </Card>
         </div>

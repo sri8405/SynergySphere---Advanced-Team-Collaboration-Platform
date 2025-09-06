@@ -1,9 +1,9 @@
 
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, Suspense } from "react";
 import Link from 'next/link';
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
 import {
   Table,
   TableBody,
@@ -23,7 +23,7 @@ import {
 } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { MoreHorizontal, PlusCircle, File, ListFilter, UserPlus, Trash2 } from "lucide-react"
+import { MoreHorizontal, PlusCircle, File, ListFilter, UserPlus, Trash2, Briefcase } from "lucide-react"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -42,7 +42,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -55,12 +54,12 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import { Textarea } from "@/components/ui/textarea";
 import { Slider } from "@/components/ui/slider";
 import React from "react";
-import { initialProjects, Project, TeamMember } from "./data";
+import { Project, TeamMember, defaultRoles } from "./data";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 
 const statusColors: { [key: string]: string } = {
@@ -70,11 +69,11 @@ const statusColors: { [key: string]: string } = {
   "Planning": "bg-gray-500",
 }
 
-
 function ProjectsPageContent() {
   const { toast } = useToast();
   const searchParams = useSearchParams();
-  const [projects, setProjects] = useState<Project[]>(initialProjects);
+  const router = useRouter();
+  const [projects, setProjects] = useState<Project[]>([]);
   const [statusFilter, setStatusFilter] = useState("All");
   const [isNewProjectDialogOpen, setIsNewProjectDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
@@ -83,17 +82,28 @@ function ProjectsPageContent() {
   const [teamMembers, setTeamMembers] = useState<Omit<TeamMember, 'src' | 'fallback'>[]>([{ name: '', role: '' }]);
 
   useEffect(() => {
+    const storedProjects = localStorage.getItem('projects');
+    if (storedProjects) {
+        setProjects(JSON.parse(storedProjects));
+    }
     if (searchParams.get('new') === 'true') {
       setIsNewProjectDialogOpen(true);
+      // Clean up the URL
+      router.replace('/dashboard/projects', undefined);
     }
-  }, [searchParams]);
+  }, [searchParams, router]);
+
+  useEffect(() => {
+      localStorage.setItem('projects', JSON.stringify(projects));
+  }, [projects]);
+
 
   useEffect(() => {
     if (editingProject) {
         setEditingProgress(editingProject.progress);
         setTeamMembers(editingProject.team.map(m => ({name: m.name, role: m.role})));
     } else {
-        setTeamMembers([{ name: '', role: '' }]);
+        setTeamMembers([{ name: '', role: defaultRoles[0] }]);
     }
   }, [editingProject]);
   
@@ -104,7 +114,7 @@ function ProjectsPageContent() {
   };
 
   const addTeamMember = () => {
-    setTeamMembers([...teamMembers, { name: '', role: '' }]);
+    setTeamMembers([...teamMembers, { name: '', role: defaultRoles[0] }]);
   };
 
   const removeTeamMember = (index: number) => {
@@ -113,6 +123,14 @@ function ProjectsPageContent() {
   };
 
   const handleExport = () => {
+    if (projects.length === 0) {
+      toast({
+        title: "No Projects to Export",
+        description: "Create a project before exporting.",
+        variant: "destructive"
+      });
+      return;
+    }
     const csvContent = "data:text/csv;charset=utf-8," 
       + ["Project Name", "Status", "Budget", "Deadline"].join(",") + "\n"
       + projects.map(p => [p.name, p.status, p.budget, p.deadline].join(",")).join("\n");
@@ -212,10 +230,10 @@ function ProjectsPageContent() {
                 <DropdownMenuSeparator />
                 <DropdownMenuRadioGroup value={statusFilter} onValueChange={setStatusFilter}>
                   <DropdownMenuRadioItem value="All">All</DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="Planning">Planning</DropdownMenuRadioItem>
                   <DropdownMenuRadioItem value="In Progress">In Progress</DropdownMenuRadioItem>
                   <DropdownMenuRadioItem value="On Hold">On Hold</DropdownMenuRadioItem>
                   <DropdownMenuRadioItem value="Completed">Completed</DropdownMenuRadioItem>
-                  <DropdownMenuRadioItem value="Planning">Planning</DropdownMenuRadioItem>
                 </DropdownMenuRadioGroup>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -223,9 +241,9 @@ function ProjectsPageContent() {
                 <File className="h-4 w-4 mr-2" />
                 Export
             </Button>
-            <Dialog open={isNewProjectDialogOpen} onOpenChange={(isOpen) => { setIsNewProjectDialogOpen(isOpen); if (!isOpen) setEditingProject(null); }}>
+            <Dialog open={isNewProjectDialogOpen} onOpenChange={(isOpen) => { setIsNewProjectDialogOpen(isOpen); if (!isOpen) { setEditingProject(null); setTeamMembers([{ name: '', role: defaultRoles[0] }]); } }}>
               <DialogTrigger asChild>
-                <Button onClick={() => setEditingProject(null)}>
+                <Button onClick={() => setIsNewProjectDialogOpen(true)}>
                   <PlusCircle className="h-4 w-4 mr-2" />
                   New Project
                 </Button>
@@ -275,12 +293,15 @@ function ProjectsPageContent() {
                                   value={member.name} 
                                   onChange={(e) => handleTeamMemberChange(index, 'name', e.target.value)}
                               />
-                              <Input 
-                                  placeholder="Role" 
-                                  value={member.role} 
-                                  onChange={(e) => handleTeamMemberChange(index, 'role', e.target.value)}
-                              />
-                              <Button type="button" variant="ghost" size="icon" onClick={() => removeTeamMember(index)} disabled={teamMembers.length <= 1 && index === 0}>
+                               <Select onValueChange={(value) => handleTeamMemberChange(index, 'role', value)} defaultValue={member.role}>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Select a role" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {defaultRoles.map(role => <SelectItem key={role} value={role}>{role}</SelectItem>)}
+                                </SelectContent>
+                              </Select>
+                              <Button type="button" variant="ghost" size="icon" onClick={() => removeTeamMember(index)} disabled={teamMembers.length <= 1}>
                                   <Trash2 className="h-4 w-4 text-destructive" />
                               </Button>
                           </div>
@@ -301,6 +322,7 @@ function ProjectsPageContent() {
       </div>
       <Card>
         <CardContent className="pt-6">
+           {filteredProjects.length > 0 ? (
           <Table>
             <TableHeader>
               <TableRow>
@@ -387,6 +409,17 @@ function ProjectsPageContent() {
               ))}
             </TableBody>
           </Table>
+            ) : (
+             <div className="text-center py-12 border-2 border-dashed rounded-lg flex flex-col items-center">
+                <Briefcase className="h-12 w-12 text-muted-foreground mb-4" />
+                <h3 className="text-xl font-semibold">No Projects Found</h3>
+                <p className="text-muted-foreground mb-4">Click the button below to create your first project.</p>
+                <Button onClick={() => setIsNewProjectDialogOpen(true)}>
+                  <PlusCircle className="h-4 w-4 mr-2" />
+                  New Project
+                </Button>
+            </div>
+            )}
         </CardContent>
       </Card>
 
@@ -449,11 +482,14 @@ function ProjectsPageContent() {
                             value={member.name} 
                             onChange={(e) => handleTeamMemberChange(index, 'name', e.target.value)}
                         />
-                        <Input 
-                            placeholder="Role" 
-                            value={member.role} 
-                            onChange={(e) => handleTeamMemberChange(index, 'role', e.target.value)}
-                        />
+                         <Select onValueChange={(value) => handleTeamMemberChange(index, 'role', value)} defaultValue={member.role}>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select a role" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {defaultRoles.map(role => <SelectItem key={role} value={role}>{role}</SelectItem>)}
+                            </SelectContent>
+                          </Select>
                         <Button type="button" variant="ghost" size="icon" onClick={() => removeTeamMember(index)}>
                             <Trash2 className="h-4 w-4 text-destructive" />
                         </Button>
@@ -478,8 +514,8 @@ function ProjectsPageContent() {
 
 export default function ProjectsPage() {
   return (
-    <React.Suspense fallback={<div>Loading...</div>}>
+    <Suspense fallback={<div>Loading...</div>}>
       <ProjectsPageContent />
-    </React.Suspense>
+    </Suspense>
   )
 }

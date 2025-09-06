@@ -10,14 +10,13 @@ import { Paperclip, Search, Send, Smile } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 
-const contacts = [
-  { name: "Alex Ray", avatar: "https://picsum.photos/id/21/100", status: "online", lastMessage: "Sounds good!", unread: 2 },
-  { name: "Jordan Lee", avatar: "https://picsum.photos/id/22/100", status: "offline", lastMessage: "See you tomorrow.", unread: 0 },
-  { name: "Casey Smith", avatar: "https://picsum.photos/id/23/100", status: "online", lastMessage: "Can you review this?", unread: 0 },
-  { name: "Taylor Green", avatar: "https://picsum.photos/id/24/100", status: "away", lastMessage: "I'll be back in 15.", unread: 5 },
-  { name: "Morgan Brown", avatar: "https://picsum.photos/id/25/100", status: "offline", lastMessage: "Project update is live.", unread: 0 },
-  { name: "Jamie Johnson", avatar: "https://picsum.photos/id/26/100", status: "online", lastMessage: "Let's sync up.", unread: 1 },
-];
+type Contact = {
+  name: string;
+  avatar: string;
+  status: "online" | "offline" | "away";
+  lastMessage: string;
+  unread: number;
+};
 
 const initialMessages = [
   { from: "me", text: "Hey Alex! Do you have a moment to review the latest designs for the QuantumLeap project?", time: "3:30 PM" },
@@ -29,15 +28,19 @@ const initialMessages = [
   { from: "me", text: "Awesome, glad you like it! Happy to hear your feedback on the colors.", time: "3:37 PM" },
 ];
 
+const emptyContact: Contact = { name: "No Contacts", avatar: "", status: "offline", lastMessage: "Invite team members to start chatting.", unread: 0 };
+
+
 export default function ChatPage() {
   const { toast } = useToast();
+  const [contacts, setContacts] = useState<Contact[]>([]);
   const [messages, setMessages] = useState(initialMessages);
   const [newMessage, setNewMessage] = useState("");
-  const [activeContact, setActiveContact] = useState(contacts[0]);
+  const [activeContact, setActiveContact] = useState<Contact>(contacts[0] || emptyContact);
 
   const handleSendMessage = (e: React.FormEvent) => {
     e.preventDefault();
-    if (newMessage.trim() === "") return;
+    if (newMessage.trim() === "" || contacts.length === 0) return;
 
     const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     setMessages([...messages, { from: "me", text: newMessage, time }]);
@@ -62,7 +65,7 @@ export default function ChatPage() {
         </div>
         <ScrollArea className="flex-1">
           <div className="space-y-2 p-4">
-            {contacts.map((contact) => (
+            {contacts.length > 0 ? contacts.map((contact) => (
               <div 
                 key={contact.name} 
                 className={`flex items-center gap-3 p-2 rounded-lg cursor-pointer ${activeContact.name === contact.name ? 'bg-accent' : 'hover:bg-accent'}`}
@@ -82,7 +85,12 @@ export default function ChatPage() {
                 </div>
                 {contact.unread > 0 && <Badge>{contact.unread}</Badge>}
               </div>
-            ))}
+            )) : (
+              <div className="text-center text-muted-foreground p-8">
+                <p>No contacts yet.</p>
+                <p className="text-sm">Invite members from the 'Teams' page.</p>
+              </div>
+            )}
           </div>
         </ScrollArea>
       </div>
@@ -96,25 +104,35 @@ export default function ChatPage() {
           <div>
             <h2 className="text-xl font-semibold">{activeContact.name}</h2>
             <p className="text-sm text-muted-foreground flex items-center gap-2">
-              <span className={`h-2 w-2 rounded-full ${activeContact.status === 'online' ? 'bg-green-500' : 'bg-gray-400'}`} />
-              {activeContact.status.charAt(0).toUpperCase() + activeContact.status.slice(1)}
+               {contacts.length > 0 && <>
+                <span className={`h-2 w-2 rounded-full ${activeContact.status === 'online' ? 'bg-green-500' : 'bg-gray-400'}`} />
+                {activeContact.status.charAt(0).toUpperCase() + activeContact.status.slice(1)}
+              </>}
             </p>
           </div>
         </div>
 
         <ScrollArea className="flex-1 p-4">
-          <div className="space-y-6">
-            {messages.map((message, index) => (
-              <div key={index} className={`flex items-end gap-3 ${message.from === 'me' ? 'justify-end' : 'justify-start'}`}>
-                {message.from === 'them' && <Avatar className="h-8 w-8"><AvatarImage src={activeContact.avatar} /><AvatarFallback>{activeContact.name.substring(0,2)}</AvatarFallback></Avatar>}
-                <div className={`max-w-xs lg:max-w-md p-3 rounded-xl ${message.from === 'me' ? 'bg-primary text-primary-foreground' : 'bg-muted'}`}>
-                  <p>{message.text}</p>
-                  <p className={`text-xs mt-1 ${message.from === 'me' ? 'text-primary-foreground/70' : 'text-muted-foreground'}`}>{message.time}</p>
+          {contacts.length > 0 ? (
+            <div className="space-y-6">
+              {messages.map((message, index) => (
+                <div key={index} className={`flex items-end gap-3 ${message.from === 'me' ? 'justify-end' : 'justify-start'}`}>
+                  {message.from === 'them' && <Avatar className="h-8 w-8"><AvatarImage src={activeContact.avatar} /><AvatarFallback>{activeContact.name.substring(0,2)}</AvatarFallback></Avatar>}
+                  <div className={`max-w-xs lg:max-w-md p-3 rounded-xl ${message.from === 'me' ? 'bg-primary text-primary-foreground' : 'bg-muted'}`}>
+                    <p>{message.text}</p>
+                    <p className={`text-xs mt-1 ${message.from === 'me' ? 'text-primary-foreground/70' : 'text-muted-foreground'}`}>{message.time}</p>
+                  </div>
+                  {message.from === 'me' && <Avatar className="h-8 w-8"><AvatarImage src="https://picsum.photos/100" /><AvatarFallback>JD</AvatarFallback></Avatar>}
                 </div>
-                 {message.from === 'me' && <Avatar className="h-8 w-8"><AvatarImage src="https://picsum.photos/100" /><AvatarFallback>JD</AvatarFallback></Avatar>}
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          ) : (
+             <div className="flex flex-col items-center justify-center h-full text-muted-foreground">
+                <MessagesSquare className="h-16 w-16 mb-4" />
+                <h3 className="text-xl font-semibold">No messages yet</h3>
+                <p>Select a contact to start a conversation.</p>
+            </div>
+          )}
         </ScrollArea>
 
         <form onSubmit={handleSendMessage} className="p-4 border-t">
@@ -124,11 +142,12 @@ export default function ChatPage() {
               className="pr-28" 
               value={newMessage}
               onChange={(e) => setNewMessage(e.target.value)}
+              disabled={contacts.length === 0}
             />
             <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center">
-              <Button type="button" variant="ghost" size="icon" onClick={() => toast({title: "Emoji picker placeholder"})}><Smile className="h-5 w-5" /></Button>
-              <Button type="button" variant="ghost" size="icon" onClick={() => toast({title: "File attachment placeholder"})}><Paperclip className="h-5 w-5" /></Button>
-              <Button type="submit" size="icon"><Send className="h-5 w-5" /></Button>
+              <Button type="button" variant="ghost" size="icon" onClick={() => toast({title: "Emoji picker placeholder"})} disabled={contacts.length === 0}><Smile className="h-5 w-5" /></Button>
+              <Button type="button" variant="ghost" size="icon" onClick={() => toast({title: "File attachment placeholder"})} disabled={contacts.length === 0}><Paperclip className="h-5 w-5" /></Button>
+              <Button type="submit" size="icon" disabled={contacts.length === 0}><Send className="h-5 w-5" /></Button>
             </div>
           </div>
         </form>
