@@ -31,6 +31,7 @@ import { toast } from "@/hooks/use-toast"
 import { Separator } from "@/components/ui/separator"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 
 const profileFormSchema = z.object({
   name: z
@@ -68,6 +69,7 @@ type NotificationsFormValues = z.infer<typeof notificationsFormSchema>
 export default function SettingsPage() {
   const { setTheme, theme } = useTheme()
   const [mounted, setMounted] = useState(false)
+  const [avatarUrl, setAvatarUrl] = useState("https://picsum.photos/100")
 
 
   const profileForm = useForm<ProfileFormValues>({
@@ -103,6 +105,16 @@ export default function SettingsPage() {
       description: "Your notification settings have been saved.",
     })
   }
+  
+  const handleAvatarChange = () => {
+    const newId = Math.floor(Math.random() * 200);
+    const newUrl = `https://picsum.photos/id/${newId}/100`;
+    setAvatarUrl(newUrl);
+    toast({
+        title: "Profile picture updated!",
+        description: "Your new avatar has been set.",
+    });
+  };
 
   if (!mounted) {
     return null
@@ -128,6 +140,17 @@ export default function SettingsPage() {
             <CardContent className="pt-6">
               <Form {...profileForm}>
                 <form onSubmit={profileForm.handleSubmit(onProfileSubmit)} className="space-y-8">
+                  <FormItem>
+                    <FormLabel>Profile Picture</FormLabel>
+                    <div className="flex items-center gap-4">
+                      <Avatar className="h-20 w-20">
+                        <AvatarImage src={avatarUrl} alt="@user" />
+                        <AvatarFallback>JD</AvatarFallback>
+                      </Avatar>
+                      <Button type="button" variant="outline" onClick={handleAvatarChange}>Change</Button>
+                    </div>
+                  </FormItem>
+
                   <FormField
                     control={profileForm.control}
                     name="name"
