@@ -112,7 +112,7 @@ function TaskColumn({
     )
 }
 
-function TaskDialog({ trigger, onSave, task, formTitle }: { trigger: React.ReactNode, onSave: (task: Omit<Task, 'id' | 'team'>) => void, task?: Task | null, formTitle: string }) {
+function TaskDialog({ trigger, onSave, task, formTitle }: { trigger: React.ReactNode, onSave: (task: Omit<Task, 'id' | 'team' | 'tags'> & {tags: string}) => void, task?: Task | null, formTitle: string }) {
     const [isOpen, setIsOpen] = useState(false);
     const [title, setTitle] = useState(task?.title || "");
     const [priority, setPriority] = useState<Task['priority']>(task?.priority || "Medium");
@@ -120,16 +120,18 @@ function TaskDialog({ trigger, onSave, task, formTitle }: { trigger: React.React
     const [tags, setTags] = useState(task?.tags.join(", ") || "");
 
     useEffect(() => {
-        if (task) {
-            setTitle(task.title);
-            setPriority(task.priority);
-            setPoints(task.points);
-            setTags(task.tags.join(", "));
-        } else {
-            setTitle("");
-            setPriority("Medium");
-            setPoints(0);
-            setTags("");
+        if (isOpen) {
+            if (task) {
+                setTitle(task.title);
+                setPriority(task.priority);
+                setPoints(task.points);
+                setTags(task.tags.join(", "));
+            } else {
+                setTitle("");
+                setPriority("Medium");
+                setPoints(0);
+                setTags("");
+            }
         }
     }, [task, isOpen]);
 
@@ -139,7 +141,7 @@ function TaskDialog({ trigger, onSave, task, formTitle }: { trigger: React.React
             title,
             priority,
             points: Number(points),
-            tags: tags.split(",").map(t => t.trim()).filter(Boolean),
+            tags,
         };
         onSave(taskData);
         setIsOpen(false);
@@ -211,10 +213,13 @@ export default function TasksPage() {
     );
   };
 
-  const handleAddTask = (column: ColumnId, taskData: Omit<Task, 'id' | 'team'>) => {
+  const handleAddTask = (column: ColumnId, taskData: Omit<Task, 'id' | 'team' | 'tags'> & {tags: string}) => {
     const newTask: Task = {
-      ...taskData,
       id: `task-${Date.now()}`,
+      title: taskData.title,
+      priority: taskData.priority,
+      points: taskData.points,
+      tags: taskData.tags.split(",").map(t => t.trim()).filter(Boolean),
       team: [{ src: `https://picsum.photos/seed/${Date.now()}/32`, fallback: "N" }]
     };
     setColumns(prev => ({
@@ -387,7 +392,7 @@ export function TaskCard({
                     trigger={<DropdownMenuItem onSelect={(e) => e.preventDefault()}>Edit</DropdownMenuItem>}
                     formTitle="Edit Task"
                     task={task}
-                    onSave={(updatedData) => onUpdateTask({ ...task, ...updatedData })}
+                    onSave={(updatedData) => onUpdateTask({ ...task, ...updatedData, tags: updatedData.tags.split(",").map(t => t.trim()).filter(Boolean) })}
                 />
                  <AlertDialog>
                     <AlertDialogTrigger asChild>
