@@ -3,6 +3,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import React, { useState, useEffect } from "react";
 import {
   Bell,
   Briefcase,
@@ -55,6 +56,17 @@ export default function DashboardLayout({
 }) {
   const pathname = usePathname();
   const { toast } = useToast();
+  const [projectNotifications, setProjectNotifications] = useState(3);
+  const [chatNotifications, setChatNotifications] = useState(5);
+
+  useEffect(() => {
+    if (pathname.startsWith('/dashboard/projects')) {
+      setProjectNotifications(0);
+    }
+    if (pathname.startsWith('/dashboard/chat')) {
+      setChatNotifications(0);
+    }
+  }, [pathname]);
 
   const isActive = (href: string) => pathname.startsWith(href) && (href !== '/dashboard' || pathname === '/dashboard');
 
@@ -150,7 +162,7 @@ export default function DashboardLayout({
                 <Link href="/dashboard/projects">
                   <Briefcase />
                   Projects
-                  <SidebarMenuBadge>3</SidebarMenuBadge>
+                  {projectNotifications > 0 && <SidebarMenuBadge>{projectNotifications}</SidebarMenuBadge>}
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
@@ -167,7 +179,7 @@ export default function DashboardLayout({
                 <Link href="/dashboard/chat">
                   <MessagesSquare />
                   Chat
-                  <SidebarMenuBadge>5</SidebarMenuBadge>
+                  {chatNotifications > 0 && <SidebarMenuBadge>{chatNotifications}</SidebarMenuBadge>}
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
