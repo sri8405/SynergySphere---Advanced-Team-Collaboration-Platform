@@ -53,12 +53,16 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
+import { Textarea } from "@/components/ui/textarea";
+import { Slider } from "@/components/ui/slider";
 
 
 const initialProjects = [
   {
     id: "proj-1",
     name: "QuantumLeap AI",
+    description: "An AI-powered platform for quantum computing simulations.",
+    category: "AI Development",
     status: "In Progress",
     progress: 75,
     team: [
@@ -66,24 +70,30 @@ const initialProjects = [
       { src: "https://picsum.photos/id/11/32", fallback: "JL" },
       { src: "https://picsum.photos/id/12/32", fallback: "SM" },
     ],
+    lead: "Alex Ray",
     budget: "$250,000",
     deadline: "2024-12-31"
   },
   {
     id: "proj-2",
     name: "EcoSustain Dashboard",
+    description: "A SaaS platform for tracking environmental sustainability metrics.",
+    category: "SaaS",
     status: "On Hold",
     progress: 30,
     team: [
       { src: "https://picsum.photos/id/13/32", fallback: "CD" },
       { src: "https://picsum.photos/id/14/32", fallback: "EF" },
     ],
+    lead: "Jordan Lee",
     budget: "$150,000",
     deadline: "2025-03-15"
   },
   {
     id: "proj-3",
     name: "NovaGaze VR",
+    description: "A virtual reality experience for exploring distant galaxies.",
+    category: "Virtual Reality",
     status: "Completed",
     progress: 100,
     team: [
@@ -91,34 +101,11 @@ const initialProjects = [
       { src: "https://picsum.photos/id/16/32", fallback: "IJ" },
       { src: "https://picsum.photos/id/17/32", fallback: "KL" },
     ],
+    lead: "Casey Smith",
     budget: "$500,000",
     deadline: "2024-06-30"
   },
-  {
-    id: "proj-4",
-    name: "Helios Mobile App",
-    status: "In Progress",
-    progress: 90,
-    team: [
-      { src: "https://picsum.photos/id/18/32", fallback: "MN" },
-      { src: "https://picsum.photos/id/19/32", fallback: "OP" },
-    ],
-    budget: "$80,000",
-    deadline: "2024-10-01"
-  },
-  {
-    id: "proj-5",
-    name: "Project Phoenix",
-    status: "Planning",
-    progress: 10,
-    team: [
-      { src: "https://picsum.photos/id/20/32", fallback: "QR" },
-      { src: "https://picsum.photos/id/21/32", fallback: "ST" },
-    ],
-    budget: "$320,000",
-    deadline: "2025-08-20"
-  },
-]
+];
 
 const statusColors: { [key: string]: string } = {
   "In Progress": "bg-blue-500",
@@ -135,6 +122,7 @@ export default function ProjectsPage() {
   const [isNewProjectDialogOpen, setIsNewProjectDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [editingProject, setEditingProject] = useState<Project | null>(null);
+  const [editingProgress, setEditingProgress] = useState(0);
 
   const handleAction = (action: string, description: string) => {
     toast({
@@ -154,7 +142,7 @@ export default function ProjectsPage() {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    handleAction("Export", "Project data has been exported as CSV.");
+    handleAction("Exported", "Project data has been exported as CSV.");
   };
 
   const handleNewProjectSubmit = (event: React.FormEvent<HTMLFormElement>) => {
@@ -163,6 +151,9 @@ export default function ProjectsPage() {
     const newProject: Project = {
       id: `proj-${Date.now()}`,
       name: formData.get("name") as string,
+      description: formData.get("description") as string,
+      category: formData.get("category") as string,
+      lead: formData.get("lead") as string,
       budget: formData.get("budget") as string,
       deadline: formData.get("deadline") as string,
       status: "Planning",
@@ -179,11 +170,15 @@ export default function ProjectsPage() {
     if (!editingProject) return;
 
     const formData = new FormData(event.currentTarget);
-    const updatedProject = {
+    const updatedProject: Project = {
       ...editingProject,
       name: formData.get("name") as string,
+      description: formData.get("description") as string,
+      category: formData.get("category") as string,
+      lead: formData.get("lead") as string,
       budget: formData.get("budget") as string,
       deadline: formData.get("deadline") as string,
+      progress: editingProgress,
     };
     
     setProjects(prev => prev.map(p => p.id === updatedProject.id ? updatedProject : p));
@@ -194,6 +189,7 @@ export default function ProjectsPage() {
 
   const openEditDialog = (project: Project) => {
     setEditingProject(project);
+    setEditingProgress(project.progress);
     setIsEditDialogOpen(true);
   };
   
@@ -217,7 +213,7 @@ export default function ProjectsPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-            <Button variant="outline" onClick={() => handleAction('Filter', 'Filter functionality is not yet implemented.')}>
+            <Button variant="outline" onClick={() => handleAction('Filter clicked', 'This is a placeholder for filter functionality.')}>
                 <ListFilter className="h-4 w-4 mr-2" />
                 Filter
             </Button>
@@ -232,25 +228,41 @@ export default function ProjectsPage() {
                   New Project
                 </Button>
               </DialogTrigger>
-              <DialogContent>
+              <DialogContent className="sm:max-w-[600px]">
                 <DialogHeader>
                   <DialogTitle>Create New Project</DialogTitle>
                   <DialogDescription>
                     Fill in the details below to add a new project.
                   </DialogDescription>
                 </DialogHeader>
-                <form id="new-project-form" onSubmit={handleNewProjectSubmit} className="space-y-4 py-4">
-                  <div>
+                <form id="new-project-form" onSubmit={handleNewProjectSubmit} className="space-y-4 py-4 max-h-[70vh] overflow-y-auto pr-4">
+                  <div className="space-y-2">
                     <Label htmlFor="name">Project Name</Label>
                     <Input id="name" name="name" placeholder="e.g., SynergySphere Redesign" required />
                   </div>
-                  <div>
-                    <Label htmlFor="budget">Budget</Label>
-                    <Input id="budget" name="budget" placeholder="e.g., $100,000" required />
+                   <div className="space-y-2">
+                    <Label htmlFor="description">Description</Label>
+                    <Textarea id="description" name="description" placeholder="Provide a brief summary of the project." required />
                   </div>
-                  <div>
-                    <Label htmlFor="deadline">Deadline</Label>
-                    <Input id="deadline" name="deadline" type="date" required />
+                   <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="category">Category</Label>
+                      <Input id="category" name="category" placeholder="e.g., SaaS" required />
+                    </div>
+                     <div className="space-y-2">
+                        <Label htmlFor="lead">Project Lead</Label>
+                        <Input id="lead" name="lead" placeholder="e.g., Jane Doe" required />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="budget">Budget</Label>
+                      <Input id="budget" name="budget" placeholder="e.g., $100,000" required />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="deadline">Deadline</Label>
+                      <Input id="deadline" name="deadline" type="date" required />
+                    </div>
                   </div>
                 </form>
                 <DialogFooter>
@@ -267,8 +279,8 @@ export default function ProjectsPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>Project Name</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="hidden md:table-cell">Budget</TableHead>
+                <TableHead className="hidden sm:table-cell">Status</TableHead>
+                <TableHead className="hidden lg:table-cell">Lead</TableHead>
                 <TableHead className="hidden md:table-cell">Deadline</TableHead>
                 <TableHead className="hidden lg:table-cell">Team</TableHead>
                 <TableHead>Progress</TableHead>
@@ -280,14 +292,17 @@ export default function ProjectsPage() {
             <TableBody>
               {projects.map((project) => (
                 <TableRow key={project.id}>
-                  <TableCell className="font-medium">{project.name}</TableCell>
-                  <TableCell>
+                  <TableCell className="font-medium">
+                    <div className="font-bold">{project.name}</div>
+                    <div className="text-sm text-muted-foreground hidden md:inline">{project.category}</div>
+                  </TableCell>
+                  <TableCell className="hidden sm:table-cell">
                      <Badge variant="secondary" className="flex items-center gap-2 w-fit">
                         <span className={`h-2 w-2 rounded-full ${statusColors[project.status]}`} />
                         {project.status}
                     </Badge>
                   </TableCell>
-                  <TableCell className="hidden md:table-cell">{project.budget}</TableCell>
+                  <TableCell className="hidden lg:table-cell">{project.lead}</TableCell>
                   <TableCell className="hidden md:table-cell">{project.deadline}</TableCell>
                   <TableCell className="hidden lg:table-cell">
                      <div className="flex -space-x-2">
@@ -301,7 +316,7 @@ export default function ProjectsPage() {
                   </TableCell>
                   <TableCell>
                      <div className="flex items-center gap-2">
-                      <Progress value={project.progress} className="h-2 w-24" />
+                      <Progress value={project.progress} className="h-2 w-full max-w-24" />
                       <span className="text-sm text-muted-foreground">{project.progress}%</span>
                     </div>
                   </TableCell>
@@ -316,7 +331,7 @@ export default function ProjectsPage() {
                       <DropdownMenuContent align="end">
                         <DropdownMenuLabel>Actions</DropdownMenuLabel>
                         <DropdownMenuItem onClick={() => openEditDialog(project)}>Edit</DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => handleAction('View Details', 'View details functionality is not yet implemented.')}>View Details</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => handleAction('View Details clicked', 'This is a placeholder for view details functionality.')}>View Details</DropdownMenuItem>
                         <DropdownMenuSeparator />
                         <AlertDialog>
                           <AlertDialogTrigger asChild>
@@ -349,25 +364,52 @@ export default function ProjectsPage() {
 
       {/* Edit Project Dialog */}
       <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-        <DialogContent>
+        <DialogContent className="sm:max-w-[600px]">
           <DialogHeader>
             <DialogTitle>Edit Project</DialogTitle>
             <DialogDescription>
               Update the details for "{editingProject?.name}".
             </DialogDescription>
           </DialogHeader>
-          <form id="edit-project-form" onSubmit={handleEditProjectSubmit} className="space-y-4 py-4">
-            <div>
+          <form id="edit-project-form" onSubmit={handleEditProjectSubmit} className="space-y-4 py-4 max-h-[70vh] overflow-y-auto pr-4">
+             <div className="space-y-2">
               <Label htmlFor="edit-name">Project Name</Label>
               <Input id="edit-name" name="name" defaultValue={editingProject?.name} required />
             </div>
-            <div>
-              <Label htmlFor="edit-budget">Budget</Label>
-              <Input id="edit-budget" name="budget" defaultValue={editingProject?.budget} required />
+             <div className="space-y-2">
+                <Label htmlFor="edit-description">Description</Label>
+                <Textarea id="edit-description" name="description" defaultValue={editingProject?.description} required />
             </div>
-            <div>
-              <Label htmlFor="edit-deadline">Deadline</Label>
-              <Input id="edit-deadline" name="deadline" type="date" defaultValue={editingProject?.deadline} required />
+            <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                    <Label htmlFor="edit-category">Category</Label>
+                    <Input id="edit-category" name="category" defaultValue={editingProject?.category} required />
+                </div>
+                <div className="space-y-2">
+                    <Label htmlFor="edit-lead">Project Lead</Label>
+                    <Input id="edit-lead" name="lead" defaultValue={editingProject?.lead} required />
+                </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                    <Label htmlFor="edit-budget">Budget</Label>
+                    <Input id="edit-budget" name="budget" defaultValue={editingProject?.budget} required />
+                </div>
+                <div className="space-y-2">
+                    <Label htmlFor="edit-deadline">Deadline</Label>
+                    <Input id="edit-deadline" name="deadline" type="date" defaultValue={editingProject?.deadline} required />
+                </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-progress">Progress ({editingProgress}%)</Label>
+              <Slider
+                id="edit-progress"
+                name="progress"
+                defaultValue={[editingProgress]}
+                max={100}
+                step={1}
+                onValueChange={(value) => setEditingProgress(value[0])}
+              />
             </div>
           </form>
           <DialogFooter>

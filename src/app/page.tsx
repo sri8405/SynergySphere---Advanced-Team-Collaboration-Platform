@@ -157,6 +157,13 @@ export default function AuthenticationPage() {
                     <Input id="name-signup" placeholder="John Doe" required className="pl-10" />
                   </div>
                 </div>
+                 <div className="space-y-2">
+                  <Label htmlFor="username-signup">Username</Label>
+                   <div className="relative">
+                    <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Input id="username-signup" placeholder="johndoe" required className="pl-10" />
+                  </div>
+                </div>
                 <div className="space-y-2">
                   <Label htmlFor="email-signup">Email</Label>
                    <div className="relative">
