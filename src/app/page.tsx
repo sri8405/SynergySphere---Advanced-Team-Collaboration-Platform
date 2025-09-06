@@ -116,9 +116,9 @@ export default function AuthenticationPage() {
                 </div>
               </CardContent>
               <CardFooter className="flex flex-col gap-4">
-                <Button className="w-full" asChild>
-                  <Link href="/dashboard">Login</Link>
-                </Button>
+                <Link href="/dashboard" className="w-full">
+                  <Button className="w-full">Login</Button>
+                </Link>
                  <div className="relative w-full">
                   <div className="absolute inset-0 flex items-center">
                     <span className="w-full border-t" />
@@ -172,9 +172,9 @@ export default function AuthenticationPage() {
                 </div>
               </CardContent>
               <CardFooter className="flex flex-col gap-4">
-                 <Button className="w-full" asChild>
-                  <Link href="/dashboard">Sign Up</Link>
-                </Button>
+                 <Link href="/dashboard" className="w-full">
+                  <Button className="w-full">Sign Up</Button>
+                </Link>
                  <p className="px-8 text-center text-sm text-muted-foreground">
                     By clicking continue, you agree to our{" "}
                     <Link
