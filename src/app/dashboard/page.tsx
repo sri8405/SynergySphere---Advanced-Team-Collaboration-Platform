@@ -11,6 +11,8 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
+
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -94,6 +96,11 @@ const activities = [
 
 export default function DashboardPage() {
   const { toast } = useToast();
+  const router = useRouter();
+  
+  const handleNewProjectClick = () => {
+    router.push('/dashboard/projects?new=true');
+  };
 
   return (
     <>
@@ -103,11 +110,11 @@ export default function DashboardPage() {
             <p className="text-muted-foreground">Here's what's happening with your projects today.</p>
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="outline" onClick={() => toast({ title: "Filter clicked", description: "This is a placeholder for filter functionality." })}>
+            <Button variant="outline" onClick={() => toast({ title: "Filter clicked", description: "Dashboard filtering is not yet implemented." })}>
                 <Filter className="h-4 w-4 mr-2" />
                 Filter
             </Button>
-            <Button onClick={() => toast({ title: "New Project clicked", description: "This is a placeholder for creating a new project." })}>
+            <Button onClick={handleNewProjectClick}>
                 <PlusCircle className="h-4 w-4 mr-2" />
                 New Project
             </Button>

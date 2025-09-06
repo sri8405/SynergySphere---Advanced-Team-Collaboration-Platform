@@ -1,7 +1,8 @@
 
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   Table,
   TableBody,
@@ -118,14 +119,21 @@ const statusColors: { [key: string]: string } = {
 
 type Project = typeof initialProjects[0];
 
-export default function ProjectsPage() {
+function ProjectsPageContent() {
   const { toast } = useToast();
+  const searchParams = useSearchParams();
   const [projects, setProjects] = useState(initialProjects);
   const [statusFilter, setStatusFilter] = useState("All");
   const [isNewProjectDialogOpen, setIsNewProjectDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [editingProject, setEditingProject] = useState<Project | null>(null);
   const [editingProgress, setEditingProgress] = useState(0);
+
+  useEffect(() => {
+    if (searchParams.get('new') === 'true') {
+      setIsNewProjectDialogOpen(true);
+    }
+  }, [searchParams]);
 
   const handleAction = (action: string, description: string) => {
     toast({
@@ -351,7 +359,7 @@ export default function ProjectsPage() {
                       <DropdownMenuContent align="end">
                         <DropdownMenuLabel>Actions</DropdownMenuLabel>
                         <DropdownMenuItem onClick={() => openEditDialog(project)}>Edit</DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => handleAction('View Details clicked', 'This is a placeholder for view details functionality.')}>View Details</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => handleAction('View Details clicked', 'This would navigate to a detailed project view.')}>View Details</DropdownMenuItem>
                         <DropdownMenuSeparator />
                         <AlertDialog>
                           <AlertDialogTrigger asChild>
@@ -438,7 +446,14 @@ export default function ProjectsPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
     </div>
+  )
+}
+
+export default function ProjectsPage() {
+  return (
+    <React.Suspense fallback={<div>Loading...</div>}>
+      <ProjectsPageContent />
+    </React.Suspense>
   )
 }

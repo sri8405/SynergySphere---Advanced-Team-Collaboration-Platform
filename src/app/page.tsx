@@ -19,8 +19,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SynergySphereLogo } from "@/components/icons";
+import { useToast } from "@/hooks/use-toast";
 
 export default function AuthenticationPage() {
+  const { toast } = useToast();
   const [password, setPassword] = useState("");
   const [strength, setStrength] = useState(0);
 
@@ -57,6 +59,27 @@ export default function AuthenticationPage() {
     if (strength <= 4) return "bg-yellow-500";
     return "bg-green-500";
   };
+  
+  const handleSocialLogin = (provider: string) => {
+    toast({
+      title: `Logging in with ${provider}...`,
+      description: "This is a placeholder for the OAuth flow.",
+    });
+  };
+  
+  const handleForgotPassword = () => {
+    toast({
+      title: "Forgot Password",
+      description: "Password reset functionality is not yet implemented.",
+    });
+  };
+
+  const handlePolicyClick = (policy: string) => {
+     toast({
+      title: `Viewing ${policy}`,
+      description: `This is a placeholder for the ${policy} page.`,
+    });
+  }
 
 
   return (
@@ -107,9 +130,9 @@ export default function AuthenticationPage() {
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
                     <Label htmlFor="password-login">Password</Label>
-                    <Link href="#" className="text-sm text-primary hover:underline">
+                    <Button variant="link" size="sm" className="p-0 h-auto" onClick={handleForgotPassword}>
                       Forgot password?
-                    </Link>
+                    </Button>
                   </div>
                   <div className="relative">
                     <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -132,8 +155,8 @@ export default function AuthenticationPage() {
                   </div>
                 </div>
                  <div className="grid grid-cols-2 gap-4 w-full">
-                    <Button variant="outline"><Github className="mr-2 h-4 w-4" /> Github</Button>
-                    <Button variant="outline">
+                    <Button variant="outline" onClick={() => handleSocialLogin('Github')}><Github className="mr-2 h-4 w-4" /> Github</Button>
+                    <Button variant="outline" onClick={() => handleSocialLogin('Google')}>
                     <svg className="mr-2 h-4 w-4" role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><title>Google</title><path d="M12.48 10.92v3.28h7.84c-.24 1.84-.85 3.18-1.73 4.1-1.02 1.02-2.3 1.62-3.96 1.62-3.36 0-6.1-2.82-6.1-6.2s2.74-6.2 6.1-6.2c1.8 0 3.06.72 3.96 1.62l2.34-2.34C18.48 2.36 15.86.92 12.48.92c-5.34 0-9.68 4.34-9.68 9.68s4.34 9.68 9.68 9.68c2.82 0 5.16-1 6.9-2.72 1.74-1.74 2.52-4.14 2.52-6.52 0-.6-.05-1.15-.14-1.68l-9.3-.02z"/></svg> 
                         Google
                     </Button>
@@ -186,19 +209,13 @@ export default function AuthenticationPage() {
                 </Link>
                  <p className="px-8 text-center text-sm text-muted-foreground">
                     By clicking continue, you agree to our{" "}
-                    <Link
-                    href="#"
-                    className="underline underline-offset-4 hover:text-primary"
-                    >
-                    Terms of Service
-                    </Link>{" "}
+                    <Button variant="link" size="sm" className="p-0 h-auto" onClick={() => handlePolicyClick("Terms of Service")}>
+                      Terms of Service
+                    </Button>{" "}
                     and{" "}
-                    <Link
-                    href="#"
-                    className="underline underline-offset-4 hover:text-primary"
-                    >
-                    Privacy Policy
-                    </Link>
+                    <Button variant="link" size="sm" className="p-0 h-auto" onClick={() => handlePolicyClick("Privacy Policy")}>
+                      Privacy Policy
+                    </Button>
                     .
                 </p>
               </CardFooter>

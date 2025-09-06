@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -45,6 +46,7 @@ import {
   SidebarMenuBadge,
 } from "@/components/ui/sidebar";
 import { SynergySphereLogo } from "@/components/icons";
+import { useToast } from "@/hooks/use-toast";
 
 export default function DashboardLayout({
   children,
@@ -52,8 +54,21 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const { toast } = useToast();
 
   const isActive = (href: string) => pathname === href;
+
+  const handleSearchSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const formData = new FormData(e.currentTarget);
+    const query = formData.get("search");
+    if (query) {
+      toast({
+        title: "Search Submitted",
+        description: `You searched for: "${query}"`,
+      });
+    }
+  };
 
   return (
     <SidebarProvider>
@@ -138,17 +153,18 @@ export default function DashboardLayout({
             </BreadcrumbList>
           </Breadcrumb>
           <div className="flex w-full items-center gap-4 md:ml-auto md:gap-2 lg:gap-4">
-            <form className="ml-auto flex-1 sm:flex-initial">
+            <form className="ml-auto flex-1 sm:flex-initial" onSubmit={handleSearchSubmit}>
               <div className="relative">
                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                 <Input
                   type="search"
+                  name="search"
                   placeholder="Search projects..."
                   className="pl-8 sm:w-[300px] md:w-[200px] lg:w-[300px] bg-background"
                 />
               </div>
             </form>
-            <Button variant="ghost" size="icon" className="rounded-full">
+            <Button variant="ghost" size="icon" className="rounded-full" onClick={() => toast({ title: "Notifications", description: "You have no new notifications." })}>
               <Bell className="h-5 w-5" />
               <span className="sr-only">Toggle notifications</span>
             </Button>
@@ -168,7 +184,9 @@ export default function DashboardLayout({
                 <DropdownMenuItem asChild>
                   <Link href="/dashboard/settings">Settings</Link>
                 </DropdownMenuItem>
-                <DropdownMenuItem>Support</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => toast({ title: "Support", description: "Support functionality is not yet implemented." })}>
+                  Support
+                </DropdownMenuItem>
                 <DropdownMenuSeparator />
                  <DropdownMenuItem asChild>
                    <Link href="/">Logout</Link>
