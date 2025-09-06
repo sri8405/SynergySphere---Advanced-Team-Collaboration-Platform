@@ -380,7 +380,7 @@ export function TaskCard({
     <Card className={`cursor-grab active:cursor-grabbing ${isOverlay ? 'shadow-lg' : ''}`}>
       <CardHeader className="p-4 flex flex-row justify-between items-start">
         <CardTitle className="text-base font-medium pr-2">{task.title}</CardTitle>
-        {onUpdateTask && onDeleteTask && (
+        {!isOverlay && (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon" className="h-6 w-6 shrink-0">
@@ -392,7 +392,7 @@ export function TaskCard({
                     trigger={<DropdownMenuItem onSelect={(e) => e.preventDefault()}>Edit</DropdownMenuItem>}
                     formTitle="Edit Task"
                     task={task}
-                    onSave={(updatedData) => onUpdateTask({ ...task, ...updatedData, tags: updatedData.tags.split(",").map(t => t.trim()).filter(Boolean) })}
+                    onSave={(updatedData) => onUpdateTask?.({ ...task, ...updatedData, tags: updatedData.tags.split(",").map(t => t.trim()).filter(Boolean) })}
                 />
                  <AlertDialog>
                     <AlertDialogTrigger asChild>
