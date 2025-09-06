@@ -14,7 +14,7 @@ import { Progress } from "@/components/ui/progress";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
 import { Calendar, Clock, DollarSign, User, Users } from "lucide-react";
-import { initialProjects } from "../page";
+import { initialProjects } from "../data";
 import { Label } from "@/components/ui/label";
 
 
