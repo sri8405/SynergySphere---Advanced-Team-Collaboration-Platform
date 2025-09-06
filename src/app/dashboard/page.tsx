@@ -1,12 +1,12 @@
+
+"use client";
+
 import {
   Activity,
-  ArrowUpRight,
   Briefcase,
   PlusCircle,
   Users,
-  DollarSign,
   CreditCard,
-  MoreVertical,
   Filter,
 } from "lucide-react";
 import Link from "next/link";
@@ -18,18 +18,13 @@ import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
   CardFooter,
 } from "@/components/ui/card";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+
 import { Progress } from "@/components/ui/progress";
+import { useToast } from "@/hooks/use-toast";
 
 const projects = [
   {
@@ -98,6 +93,8 @@ const activities = [
 
 
 export default function DashboardPage() {
+  const { toast } = useToast();
+
   return (
     <>
       <div className="flex items-center justify-between">
@@ -106,11 +103,11 @@ export default function DashboardPage() {
             <p className="text-muted-foreground">Here's what's happening with your projects today.</p>
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="outline">
+            <Button variant="outline" onClick={() => toast({ title: "Filter clicked", description: "This is a placeholder for filter functionality." })}>
                 <Filter className="h-4 w-4 mr-2" />
                 Filter
             </Button>
-            <Button>
+            <Button onClick={() => toast({ title: "New Project clicked", description: "This is a placeholder for creating a new project." })}>
                 <PlusCircle className="h-4 w-4 mr-2" />
                 New Project
             </Button>
@@ -207,7 +204,7 @@ export default function DashboardPage() {
                         </CardContent>
                          <CardFooter className="p-4 pt-0">
                            <Button variant="outline" size="sm" className="w-full" asChild>
-                             <Link href="#">View Project</Link>
+                             <Link href="/dashboard/projects">View Project</Link>
                            </Button>
                          </CardFooter>
                     </Card>

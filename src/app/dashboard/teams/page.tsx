@@ -1,3 +1,6 @@
+
+"use client";
+
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import {
@@ -9,6 +12,7 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { Github, Linkedin, PlusCircle, Twitter } from "lucide-react"
+import { useToast } from "@/hooks/use-toast";
 
 const teamMembers = [
   {
@@ -86,6 +90,7 @@ const teamMembers = [
 ]
 
 export default function TeamsPage() {
+  const { toast } = useToast();
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -95,7 +100,7 @@ export default function TeamsPage() {
             Meet the talented individuals behind SynergySphere.
           </p>
         </div>
-        <Button>
+        <Button onClick={() => toast({ title: "Invite Member clicked", description: "This opens a dialog to invite a new team member."})}>
           <PlusCircle className="h-4 w-4 mr-2" />
           Invite Member
         </Button>
@@ -117,13 +122,13 @@ export default function TeamsPage() {
             </CardContent>
             <CardFooter className="justify-center gap-2">
               <Button variant="outline" size="icon" asChild>
-                <a href={member.social.twitter}><Twitter className="h-4 w-4" /></a>
+                <a href={member.social.twitter} target="_blank" rel="noopener noreferrer"><Twitter className="h-4 w-4" /></a>
               </Button>
               <Button variant="outline" size="icon" asChild>
-                <a href={member.social.linkedin}><Linkedin className="h-4 w-4" /></a>
+                <a href={member.social.linkedin} target="_blank" rel="noopener noreferrer"><Linkedin className="h-4 w-4" /></a>
               </Button>
               <Button variant="outline" size="icon" asChild>
-                <a href={member.social.github}><Github className="h-4 w-4" /></a>
+                <a href={member.social.github} target="_blank" rel="noopener noreferrer"><Github className="h-4 w-4" /></a>
               </Button>
             </CardFooter>
           </Card>

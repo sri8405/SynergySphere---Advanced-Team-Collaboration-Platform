@@ -1,3 +1,4 @@
+
 "use client";
 
 import Image from "next/image";
@@ -25,6 +26,7 @@ export default function AuthenticationPage() {
 
   const getStrength = (password: string) => {
     let score = 0;
+    if (!password) return 0;
     if (password.length > 8) score++;
     if (/[A-Z]/.test(password)) score++;
     if (/[a-z]/.test(password)) score++;
@@ -40,7 +42,7 @@ export default function AuthenticationPage() {
   };
 
   const passwordStrengthIndicator = (
-    <div className="flex mt-2 items-center">
+    <div className="flex mt-2 items-center gap-1">
       {Array.from({ length: 5 }).map((_, i) => (
         <div
           key={i}
@@ -166,7 +168,7 @@ export default function AuthenticationPage() {
                   <Label htmlFor="password-signup">Password</Label>
                   <div className="relative">
                     <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <Input id="password-signup" type="password" required className="pl-10" onChange={handlePasswordChange} />
+                    <Input id="password-signup" type="password" required className="pl-10" value={password} onChange={handlePasswordChange} />
                   </div>
                   {passwordStrengthIndicator}
                 </div>

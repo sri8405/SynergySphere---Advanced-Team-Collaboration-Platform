@@ -1,3 +1,6 @@
+
+"use client";
+
 import {
   Table,
   TableBody,
@@ -19,6 +22,7 @@ import { Progress } from "@/components/ui/progress"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { MoreHorizontal, PlusCircle, File, ListFilter } from "lucide-react"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { useToast } from "@/hooks/use-toast";
 
 const projects = [
   {
@@ -89,6 +93,15 @@ const statusColors: { [key: string]: string } = {
 
 
 export default function ProjectsPage() {
+  const { toast } = useToast();
+  
+  const handleAction = (action: string, projectName: string) => {
+    toast({
+      title: `${action} clicked`,
+      description: `You have triggered the '${action}' action for project: ${projectName}.`,
+    });
+  };
+
   return (
     <div className="space-y-6">
        <div className="flex items-center justify-between">
@@ -99,15 +112,15 @@ export default function ProjectsPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-            <Button variant="outline">
+            <Button variant="outline" onClick={() => handleAction('Filter', 'All Projects')}>
                 <ListFilter className="h-4 w-4 mr-2" />
                 Filter
             </Button>
-            <Button variant="outline">
+            <Button variant="outline" onClick={() => handleAction('Export', 'All Projects')}>
                 <File className="h-4 w-4 mr-2" />
                 Export
             </Button>
-            <Button>
+            <Button onClick={() => handleAction('New Project', '')}>
                 <PlusCircle className="h-4 w-4 mr-2" />
                 New Project
             </Button>
@@ -167,10 +180,10 @@ export default function ProjectsPage() {
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                        <DropdownMenuItem>Edit</DropdownMenuItem>
-                        <DropdownMenuItem>View Details</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => handleAction('Edit', project.name)}>Edit</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => handleAction('View Details', project.name)}>View Details</DropdownMenuItem>
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem className="text-destructive">Archive</DropdownMenuItem>
+                        <DropdownMenuItem className="text-destructive" onClick={() => handleAction('Archive', project.name)}>Archive</DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </TableCell>

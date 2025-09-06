@@ -1,3 +1,5 @@
+
+"use client";
 import { PlusCircle, MoreHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -8,6 +10,7 @@ import {
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { useToast } from "@/hooks/use-toast";
 
 const columns = [
   {
@@ -45,6 +48,7 @@ const priorityColors: { [key: string]: string } = {
 };
 
 export default function TasksPage() {
+  const { toast } = useToast();
   return (
     <div className="space-y-6 h-full flex flex-col">
        <div>
@@ -59,7 +63,7 @@ export default function TasksPage() {
             <div key={column.title} className="flex flex-col gap-4 bg-muted/50 rounded-lg p-4">
               <div className="flex justify-between items-center">
                 <h2 className="font-bold font-headline">{column.title} <Badge variant="secondary" className="ml-2">{column.tasks.length}</Badge></h2>
-                <Button variant="ghost" size="icon">
+                <Button variant="ghost" size="icon" onClick={() => toast({ title: "Add Task", description: `Add a new task to ${column.title}`})}>
                   <PlusCircle className="h-4 w-4" />
                 </Button>
               </div>
