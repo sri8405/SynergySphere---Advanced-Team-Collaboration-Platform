@@ -29,6 +29,8 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
 } from "@/components/ui/dropdown-menu"
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -119,6 +121,7 @@ type Project = typeof initialProjects[0];
 export default function ProjectsPage() {
   const { toast } = useToast();
   const [projects, setProjects] = useState(initialProjects);
+  const [statusFilter, setStatusFilter] = useState("All");
   const [isNewProjectDialogOpen, setIsNewProjectDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [editingProject, setEditingProject] = useState<Project | null>(null);
@@ -201,7 +204,9 @@ export default function ProjectsPage() {
       description: `Project "${projectName}" has been deleted.`,
       variant: "destructive"
     });
-  }
+  };
+
+  const filteredProjects = projects.filter(p => statusFilter === "All" || p.status === statusFilter);
 
   return (
     <div className="space-y-6">
@@ -213,10 +218,25 @@ export default function ProjectsPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-            <Button variant="outline" onClick={() => handleAction('Filter clicked', 'This is a placeholder for filter functionality.')}>
-                <ListFilter className="h-4 w-4 mr-2" />
-                Filter
-            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline">
+                    <ListFilter className="h-4 w-4 mr-2" />
+                    Filter
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuLabel>Filter by status</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuRadioGroup value={statusFilter} onValueChange={setStatusFilter}>
+                  <DropdownMenuRadioItem value="All">All</DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="In Progress">In Progress</DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="On Hold">On Hold</DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="Completed">Completed</DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="Planning">Planning</DropdownMenuRadioItem>
+                </DropdownMenuRadioGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
             <Button variant="outline" onClick={handleExport}>
                 <File className="h-4 w-4 mr-2" />
                 Export
@@ -290,7 +310,7 @@ export default function ProjectsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {projects.map((project) => (
+              {filteredProjects.map((project) => (
                 <TableRow key={project.id}>
                   <TableCell className="font-medium">
                     <div className="font-bold">{project.name}</div>
