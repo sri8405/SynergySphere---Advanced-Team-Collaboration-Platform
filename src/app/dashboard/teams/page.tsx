@@ -1,6 +1,7 @@
 
 "use client";
 
+import { useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import {
@@ -11,8 +12,20 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { Github, Linkedin, PlusCircle, Twitter } from "lucide-react"
+import { Github, Linkedin, Mail, PlusCircle, Twitter } from "lucide-react"
 import { useToast } from "@/hooks/use-toast";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+
 
 const teamMembers = [
   {
@@ -91,6 +104,26 @@ const teamMembers = [
 
 export default function TeamsPage() {
   const { toast } = useToast();
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [inviteEmail, setInviteEmail] = useState("");
+
+  const handleInvite = () => {
+    if (inviteEmail && inviteEmail.includes('@')) {
+      toast({
+        title: "Invitation Sent!",
+        description: `An invitation has been sent to ${inviteEmail}.`,
+      });
+      setDialogOpen(false);
+      setInviteEmail("");
+    } else {
+       toast({
+        title: "Invalid Email",
+        description: "Please enter a valid email address.",
+        variant: "destructive"
+      });
+    }
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -100,10 +133,43 @@ export default function TeamsPage() {
             Meet the talented individuals behind SynergySphere.
           </p>
         </div>
-        <Button onClick={() => toast({ title: "Invite Member clicked", description: "This opens a dialog to invite a new team member."})}>
-          <PlusCircle className="h-4 w-4 mr-2" />
-          Invite Member
-        </Button>
+        <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+          <DialogTrigger asChild>
+            <Button>
+              <PlusCircle className="h-4 w-4 mr-2" />
+              Invite Member
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="sm:max-w-[425px]">
+            <DialogHeader>
+              <DialogTitle>Invite a new member</DialogTitle>
+              <DialogDescription>
+                Enter the email address of the person you want to invite to your team.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="grid gap-4 py-4">
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label htmlFor="email" className="text-right">
+                  Email
+                </Label>
+                <div className="col-span-3 relative">
+                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input 
+                    id="email" 
+                    type="email"
+                    placeholder="name@example.com" 
+                    className="pl-10" 
+                    value={inviteEmail}
+                    onChange={(e) => setInviteEmail(e.target.value)}
+                  />
+                </div>
+              </div>
+            </div>
+            <DialogFooter>
+              <Button type="submit" onClick={handleInvite}>Send Invitation</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
