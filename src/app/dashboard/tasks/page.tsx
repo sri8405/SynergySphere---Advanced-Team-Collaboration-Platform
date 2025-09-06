@@ -12,6 +12,7 @@ import {
   DragEndEvent,
   DragStartEvent,
   DragOverlay,
+  useDroppable,
 } from "@dnd-kit/core";
 import {
   SortableContext,
@@ -51,6 +52,32 @@ const initialColumns = {
 };
 
 export type Task = typeof initialColumns[keyof typeof initialColumns][0];
+type ColumnId = keyof typeof initialColumns;
+
+function TaskColumn({ title, tasks }: { title: ColumnId, tasks: Task[] }) {
+    const { toast } = useToast();
+    const { setNodeRef } = useDroppable({ id: title });
+
+    return (
+        <div ref={setNodeRef} className="flex flex-col gap-4 bg-muted/50 rounded-lg p-4 h-full">
+            <div className="flex justify-between items-center">
+                <h2 className="font-bold font-headline">
+                    {title} <Badge variant="secondary" className="ml-2">{tasks.length}</Badge>
+                </h2>
+                <Button variant="ghost" size="icon" onClick={() => toast({ title: "Add Task", description: `This would open a dialog to add a task to the "${title}" column.` })}>
+                    <PlusCircle className="h-4 w-4" />
+                </Button>
+            </div>
+            <SortableContext id={title} items={tasks.map(t => t.id)} strategy={verticalListSortingStrategy}>
+                <div className="space-y-4 flex-1 overflow-y-auto min-h-[100px]">
+                    {tasks.map((task) => (
+                        <SortableTaskItem key={task.id} task={task} />
+                    ))}
+                </div>
+            </SortableContext>
+        </div>
+    )
+}
 
 export default function TasksPage() {
   const { toast } = useToast();
@@ -64,9 +91,9 @@ export default function TasksPage() {
     })
   );
 
-  const findColumn = (taskId: string) => {
-    return Object.keys(columns).find((key) =>
-      columns[key as keyof typeof columns].some((task) => task.id === taskId)
+  const findColumn = (taskId: string): ColumnId | undefined => {
+    return (Object.keys(columns) as ColumnId[]).find((key) =>
+      columns[key].some((task) => task.id === taskId)
     );
   };
 
@@ -74,7 +101,7 @@ export default function TasksPage() {
     const { active } = event;
     const column = findColumn(active.id as string);
     if (column) {
-      const task = columns[column as keyof typeof columns].find(
+      const task = columns[column].find(
         (task) => task.id === active.id
       );
       if (task) {
@@ -88,37 +115,76 @@ export default function TasksPage() {
     setActiveTask(null);
 
     if (!over) return;
+    
+    const activeColumn = findColumn(active.id as string);
+    const overColumn = findColumn(over.id as string) as ColumnId | undefined;
+    const overContainer = over.data.current?.droppableContainer?.id || over.data.current?.sortable?.containerId;
 
-    if (active.id !== over.id) {
-      setColumns((prev) => {
-        const activeColumn = findColumn(active.id as string);
-        const overColumnKey = over.data.current?.sortable.containerId || findColumn(over.id as string);
-        
-        if (!activeColumn || !overColumnKey) return prev;
+    if (!activeColumn || !overContainer) return;
+    
+    const activeIndex = columns[activeColumn].findIndex(t => t.id === active.id);
+    const overIndex = overColumn ? columns[overColumn].findIndex(t => t.id === over.id) : columns[overContainer as ColumnId].length;
 
-        const activeIndex = prev[activeColumn as keyof typeof prev].findIndex(
-          (task) => task.id === active.id
-        );
-        let overIndex = prev[overColumnKey as keyof typeof prev].findIndex(
-          (task) => task.id === over.id
-        );
-        if (overIndex < 0) {
-            overIndex = prev[overColumnKey as keyof typeof prev].length;
+    if (activeColumn === overContainer) {
+        if (activeIndex !== overIndex) {
+            setColumns(prev => ({
+                ...prev,
+                [activeColumn]: arrayMove(prev[activeColumn], activeIndex, overIndex)
+            }));
         }
-
-        let newColumns = { ...prev };
-        const [movedTask] = newColumns[activeColumn as keyof typeof newColumns].splice(activeIndex, 1);
-        
-        if (activeColumn === overColumnKey) {
-            newColumns[activeColumn as keyof typeof newColumns] = arrayMove(newColumns[activeColumn as keyof typeof newColumns], activeIndex, overIndex);
-        } else {
-            newColumns[overColumnKey as keyof typeof newColumns].splice(overIndex, 0, movedTask);
-        }
-
-        return newColumns;
-      });
+    } else {
+        let newColumns = { ...columns };
+        const [movedTask] = newColumns[activeColumn].splice(activeIndex, 1);
+        newColumns[overContainer as ColumnId].splice(overIndex, 0, movedTask);
+        setColumns(newColumns);
+        toast({
+            title: "Task Moved",
+            description: `Moved "${movedTask.title}" to ${overContainer}.`
+        })
     }
   };
+
+  const handleDragOver = (event: any) => {
+    const { active, over } = event;
+    if (!over) return;
+
+    const activeId = active.id;
+    const overId = over.id;
+
+    if (activeId === overId) return;
+
+    const activeColumn = findColumn(activeId);
+    let overColumn = findColumn(overId);
+    if (!overColumn) {
+        overColumn = over.id;
+    }
+
+
+    if (!activeColumn || !overColumn || activeColumn === overColumn) {
+      return;
+    }
+
+    setColumns((prev) => {
+      const activeItems = prev[activeColumn as ColumnId];
+      const overItems = prev[overColumn as ColumnId];
+      const activeIndex = activeItems.findIndex((t) => t.id === activeId);
+      const overIndex = overItems.findIndex((t) => t.id === overId);
+
+      const newColumns = { ...prev };
+      const [movedItem] = newColumns[activeColumn as ColumnId].splice(activeIndex, 1);
+      
+      if(over.data.current?.sortable) {
+        const overIndex = newColumns[overColumn as ColumnId].findIndex(t => t.id === over.id);
+        newColumns[overColumn as ColumnId].splice(overIndex, 0, movedItem);
+      } else {
+        // Dropping in an empty column
+        newColumns[overColumn as ColumnId].push(movedItem);
+      }
+
+      return newColumns;
+    });
+  };
+
 
   return (
     <DndContext
@@ -126,6 +192,7 @@ export default function TasksPage() {
       collisionDetection={closestCenter}
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
+      onDragOver={handleDragOver}
     >
       <div className="space-y-6 h-full flex flex-col">
         <div>
@@ -136,24 +203,8 @@ export default function TasksPage() {
         </div>
         <div className="flex-1 -mx-2">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 h-full items-start">
-            {Object.entries(columns).map(([title, tasks]) => (
-              <div key={title} className="flex flex-col gap-4 bg-muted/50 rounded-lg p-4 h-full">
-                <div className="flex justify-between items-center">
-                  <h2 className="font-bold font-headline">
-                    {title} <Badge variant="secondary" className="ml-2">{tasks.length}</Badge>
-                  </h2>
-                  <Button variant="ghost" size="icon" onClick={() => toast({ title: "Add Task", description: `Add a new task to ${title}` })}>
-                    <PlusCircle className="h-4 w-4" />
-                  </Button>
-                </div>
-                <SortableContext id={title} items={tasks.map(t => t.id)} strategy={verticalListSortingStrategy}>
-                  <div className="space-y-4 flex-1 overflow-y-auto min-h-[100px]">
-                    {tasks.map((task) => (
-                      <SortableTaskItem key={task.id} task={task} />
-                    ))}
-                  </div>
-                </SortableContext>
-              </div>
+            {(Object.keys(columns) as ColumnId[]).map((title) => (
+              <TaskColumn key={title} title={title} tasks={columns[title]} />
             ))}
           </div>
         </div>
@@ -169,6 +220,7 @@ export default function TasksPage() {
 
 
 export function TaskCard({ task, isOverlay }: { task: Task, isOverlay?: boolean}) {
+  const { toast } = useToast();
   const priorityColors: { [key: string]: string } = {
     High: "bg-red-500 text-white",
     Medium: "bg-yellow-500 text-white",
@@ -178,7 +230,7 @@ export function TaskCard({ task, isOverlay }: { task: Task, isOverlay?: boolean}
     <Card className={`cursor-grab active:cursor-grabbing ${isOverlay ? 'shadow-lg' : ''}`}>
       <CardHeader className="p-4 flex flex-row justify-between items-start">
         <CardTitle className="text-base font-medium">{task.title}</CardTitle>
-        <Button variant="ghost" size="icon" className="h-6 w-6">
+        <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => toast({ title: "Task actions", description: "This would open task options."})}>
           <MoreHorizontal className="h-4 w-4" />
         </Button>
       </CardHeader>
@@ -210,3 +262,5 @@ export function TaskCard({ task, isOverlay }: { task: Task, isOverlay?: boolean}
     </Card>
   );
 }
+
+    
