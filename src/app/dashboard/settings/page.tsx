@@ -4,9 +4,9 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
-import { Moon, Sun } from "lucide-react"
+import { Camera, Moon, Sun } from "lucide-react"
 import { useTheme } from "next-themes"
-import { useEffect, useState } from "react"
+import { useEffect, useState, useRef } from "react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -26,12 +26,22 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
-import { Checkbox } from "@/components/ui/checkbox"
 import { toast } from "@/hooks/use-toast"
 import { Separator } from "@/components/ui/separator"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+
 
 const profileFormSchema = z.object({
   name: z
@@ -70,6 +80,10 @@ export default function SettingsPage() {
   const { setTheme, theme } = useTheme()
   const [mounted, setMounted] = useState(false)
   const [avatarUrl, setAvatarUrl] = useState("https://picsum.photos/100")
+  const [isCameraDialogOpen, setIsCameraDialogOpen] = useState(false)
+  const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null)
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const canvasRef = useRef<HTMLCanvasElement>(null)
 
 
   const profileForm = useForm<ProfileFormValues>({
@@ -92,6 +106,38 @@ export default function SettingsPage() {
     setMounted(true)
   }, [])
 
+  useEffect(() => {
+    let stream: MediaStream | null = null;
+    const getCameraPermission = async () => {
+      if (!isCameraDialogOpen) return;
+
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({video: true});
+        setHasCameraPermission(true);
+
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+        }
+      } catch (error) {
+        console.error('Error accessing camera:', error);
+        setHasCameraPermission(false);
+        toast({
+          variant: 'destructive',
+          title: 'Camera Access Denied',
+          description: 'Please enable camera permissions in your browser settings to use this app.',
+        });
+      }
+    };
+
+    getCameraPermission();
+    
+    return () => {
+        if (stream) {
+            stream.getTracks().forEach(track => track.stop());
+        }
+    }
+  }, [isCameraDialogOpen]);
+
   function onProfileSubmit(data: ProfileFormValues) {
     toast({
       title: "Profile updated!",
@@ -106,14 +152,24 @@ export default function SettingsPage() {
     })
   }
   
-  const handleAvatarChange = () => {
-    const newId = Math.floor(Math.random() * 200);
-    const newUrl = `https://picsum.photos/id/${newId}/100`;
-    setAvatarUrl(newUrl);
-    toast({
-        title: "Profile picture updated!",
-        description: "Your new avatar has been set.",
-    });
+  const handleCapture = () => {
+    if (videoRef.current && canvasRef.current) {
+      const video = videoRef.current;
+      const canvas = canvasRef.current;
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      const context = canvas.getContext('2d');
+      if (context) {
+        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const dataUrl = canvas.toDataURL('image/png');
+        setAvatarUrl(dataUrl);
+        setIsCameraDialogOpen(false);
+        toast({
+          title: "Profile picture updated!",
+          description: "Your new avatar has been captured and set.",
+        });
+      }
+    }
   };
 
   if (!mounted) {
@@ -147,7 +203,38 @@ export default function SettingsPage() {
                         <AvatarImage src={avatarUrl} alt="@user" />
                         <AvatarFallback>JD</AvatarFallback>
                       </Avatar>
-                      <Button type="button" variant="outline" onClick={handleAvatarChange}>Change</Button>
+                       <Dialog open={isCameraDialogOpen} onOpenChange={setIsCameraDialogOpen}>
+                        <DialogTrigger asChild>
+                          <Button type="button" variant="outline">Change</Button>
+                        </DialogTrigger>
+                        <DialogContent>
+                          <DialogHeader>
+                            <DialogTitle>Update Profile Picture</DialogTitle>
+                            <DialogDescription>
+                              Center your face in the frame and click capture.
+                            </DialogDescription>
+                          </DialogHeader>
+                            <div className="flex flex-col items-center gap-4">
+                                <video ref={videoRef} className="w-full aspect-video rounded-md bg-muted" autoPlay muted />
+                                <canvas ref={canvasRef} className="hidden" />
+                                {hasCameraPermission === false && (
+                                    <Alert variant="destructive">
+                                      <AlertTitle>Camera Access Required</AlertTitle>
+                                      <AlertDescription>
+                                        Please allow camera access in your browser settings to use this feature.
+                                      </AlertDescription>
+                                    </Alert>
+                                )}
+                            </div>
+                          <DialogFooter>
+                            <Button variant="ghost" onClick={() => setIsCameraDialogOpen(false)}>Cancel</Button>
+                            <Button onClick={handleCapture} disabled={!hasCameraPermission}>
+                                <Camera className="mr-2 h-4 w-4" />
+                                Capture
+                            </Button>
+                          </DialogFooter>
+                        </DialogContent>
+                      </Dialog>
                     </div>
                   </FormItem>
 
