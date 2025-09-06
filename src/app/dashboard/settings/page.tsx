@@ -1,3 +1,4 @@
+
 "use client"
 
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -5,6 +6,7 @@ import { useForm } from "react-hook-form"
 import { z } from "zod"
 import { Moon, Sun } from "lucide-react"
 import { useTheme } from "next-themes"
+import { useEffect, useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -65,6 +67,8 @@ type NotificationsFormValues = z.infer<typeof notificationsFormSchema>
 
 export default function SettingsPage() {
   const { setTheme, theme } = useTheme()
+  const [mounted, setMounted] = useState(false)
+
 
   const profileForm = useForm<ProfileFormValues>({
     resolver: zodResolver(profileFormSchema),
@@ -82,6 +86,10 @@ export default function SettingsPage() {
     },
   })
 
+  useEffect(() => {
+    setMounted(true)
+  }, [])
+
   function onProfileSubmit(data: ProfileFormValues) {
     toast({
       title: "Profile updated!",
@@ -94,6 +102,10 @@ export default function SettingsPage() {
       title: "Notifications updated!",
       description: "Your notification settings have been saved.",
     })
+  }
+
+  if (!mounted) {
+    return null
   }
 
   return (
