@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
-import { Github, Mail, Lock, User, Briefcase } from "lucide-react";
+import { Github, Mail, Lock, User } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -116,7 +116,7 @@ export default function AuthenticationPage() {
                 </div>
               </CardContent>
               <CardFooter className="flex flex-col gap-4">
-                <Button className="w-full bg-primary-600 hover:bg-primary-700" asChild>
+                <Button className="w-full" asChild>
                   <Link href="/dashboard">Login</Link>
                 </Button>
                  <div className="relative w-full">
@@ -172,7 +172,7 @@ export default function AuthenticationPage() {
                 </div>
               </CardContent>
               <CardFooter className="flex flex-col gap-4">
-                 <Button className="w-full bg-primary-600 hover:bg-primary-700" asChild>
+                 <Button className="w-full" asChild>
                   <Link href="/dashboard">Sign Up</Link>
                 </Button>
                  <p className="px-8 text-center text-sm text-muted-foreground">

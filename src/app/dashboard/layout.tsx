@@ -14,7 +14,6 @@ import {
 } from "lucide-react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -68,41 +67,53 @@ export default function DashboardLayout({
         <SidebarContent>
           <SidebarMenu>
             <SidebarMenuItem>
-              <SidebarMenuButton href="/dashboard" isActive={isActive('/dashboard')}>
-                <Home />
-                Dashboard
+              <SidebarMenuButton asChild isActive={isActive('/dashboard')}>
+                <Link href="/dashboard">
+                  <Home />
+                  Dashboard
+                </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
-              <SidebarMenuButton href="/dashboard/projects" isActive={isActive('/dashboard/projects')}>
-                <Briefcase />
-                Projects
-                <SidebarMenuBadge>3</SidebarMenuBadge>
+              <SidebarMenuButton asChild isActive={isActive('/dashboard/projects')}>
+                <Link href="/dashboard/projects">
+                  <Briefcase />
+                  Projects
+                  <SidebarMenuBadge>3</SidebarMenuBadge>
+                </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
-              <SidebarMenuButton href="/dashboard/tasks" isActive={isActive('/dashboard/tasks')}>
-                <Kanban />
-                Tasks
+              <SidebarMenuButton asChild isActive={isActive('/dashboard/tasks')}>
+                <Link href="/dashboard/tasks">
+                  <Kanban />
+                  Tasks
+                </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
-              <SidebarMenuButton href="/dashboard/chat" isActive={isActive('/dashboard/chat')}>
-                <MessagesSquare />
-                Chat
-                <SidebarMenuBadge>5</SidebarMenuBadge>
+              <SidebarMenuButton asChild isActive={isActive('/dashboard/chat')}>
+                <Link href="/dashboard/chat">
+                  <MessagesSquare />
+                  Chat
+                  <SidebarMenuBadge>5</SidebarMenuBadge>
+                </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
              <SidebarMenuItem>
-              <SidebarMenuButton href="/dashboard/teams" isActive={isActive('/dashboard/teams')}>
-                <Users />
-                Teams
+              <SidebarMenuButton asChild isActive={isActive('/dashboard/teams')}>
+                <Link href="/dashboard/teams">
+                  <Users />
+                  Teams
+                </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
              <SidebarMenuItem>
-              <SidebarMenuButton href="/dashboard/settings" isActive={isActive('/dashboard/settings')}>
-                <Settings />
-                Settings
+              <SidebarMenuButton asChild isActive={isActive('/dashboard/settings')}>
+                <Link href="/dashboard/settings">
+                  <Settings />
+                  Settings
+                </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>
