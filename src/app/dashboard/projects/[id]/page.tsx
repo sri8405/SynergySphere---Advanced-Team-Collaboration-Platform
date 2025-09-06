@@ -2,6 +2,7 @@
 "use client";
 
 import { notFound } from "next/navigation";
+import React, { useEffect, useState } from "react";
 import {
   Card,
   CardContent,
@@ -14,14 +15,9 @@ import { Progress } from "@/components/ui/progress";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
 import { Calendar, Clock, DollarSign, User, Users } from "lucide-react";
-import { initialProjects } from "../data";
+import { Project } from "../data";
 import { Label } from "@/components/ui/label";
 
-
-// This is a simplified data fetching function. In a real app, you'd fetch this from a database.
-const getProject = (id: string) => {
-    return initialProjects.find(p => p.id === id);
-}
 
 const statusColors: { [key: string]: string } = {
   "In Progress": "bg-blue-500 text-blue-50",
@@ -31,7 +27,24 @@ const statusColors: { [key: string]: string } = {
 }
 
 export default function ProjectDetailsPage({ params }: { params: { id: string } }) {
-  const project = getProject(params.id);
+  const [project, setProject] = useState<Project | null | undefined>(undefined);
+  const { id } = params;
+
+  useEffect(() => {
+    // This is a simplified data fetching function. In a real app, you'd fetch this from a database.
+    const getProject = (id: string): Project | undefined => {
+        const storedProjects = localStorage.getItem('projects');
+        if (!storedProjects) return undefined;
+        const allProjects: Project[] = JSON.parse(storedProjects);
+        return allProjects.find(p => p.id === id);
+    }
+    const foundProject = getProject(id);
+    setProject(foundProject);
+  }, [id]);
+
+  if (project === undefined) {
+    return <div>Loading...</div>;
+  }
 
   if (!project) {
     notFound();
